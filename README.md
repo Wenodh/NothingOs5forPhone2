@@ -2,7 +2,7 @@
 
 An independent community engineering project exploring a maintainable Android 17 / Nothing OS 5.0-based experience for the Nothing Phone (2), codename **pong**.
 
-> **Status: Project initialization.** This repository is not an ROM, installer, recovery image, or ready-to-flash package. No flashable build is currently produced here.
+> **Status: Project initialization.** This repository is not a ROM, installer, recovery image, or ready-to-flash package. No flashable build is currently produced here.
 
 ## Project goals
 

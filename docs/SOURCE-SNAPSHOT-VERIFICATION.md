@@ -80,7 +80,7 @@ The upstream `apply-snapshot.py` helper first checks all project HEADs, patch ch
 
 ## Git commit object spot-check
 
-A separate redirect-aware workflow checks the nine Phone (2) overlay revisions and all GitHub-hosted patch target revisions through the GitHub commit API. The successful commit-object workflow checked 18 exact GitHub commit SHAs, including the redirected Dolby repository, plus three exact AOSP Gitiles commits. This covers 21 unique device/patch-target commit objects, not all 1,245 projects or any Git LFS payload. [View successful workflow](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49150537998). This is a targeted check, not a verification of all 1,245 project objects.
+A separate redirect-aware workflow checks the nine Phone (2) overlay revisions and all GitHub-hosted patch target revisions through redirect-aware public GitHub commit pages. The successful commit-object workflow checked 18 exact GitHub commit SHAs, including the redirected Dolby repository, plus three exact AOSP Gitiles commits. This covers 21 unique device/patch-target commit objects, not all 1,245 projects or any Git LFS payload. [View successful workflow](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49150537998). This is a targeted check, not a verification of all 1,245 project objects.
 
 The static patch review is recorded in [PATCH-REVIEW.md](PATCH-REVIEW.md). It identifies the Settings backup-label substitution and LineageParts touch-progress hook as behavior risks that require full build/UI validation. It also clarifies that the seven SELinux entries are in a versioned compatibility-ignore file, not runtime `allow` rules.
 

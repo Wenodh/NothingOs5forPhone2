@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify selected immutable Git commit objects through GitHub's redirect-aware API.
+"""Verify selected immutable Git commit objects through GitHub's redirect-aware commit pages.
 
 Checks all Phone (2) overlay projects and all GitHub-hosted patch targets. AOSP
 projects hosted on android.googlesource.com are reported separately and are not
@@ -29,7 +29,7 @@ RAW_ROOT = (
     f"android_device_nothing_Pong/{UPSTREAM_COMMIT}/manifests"
 )
 MAX_FILE_BYTES = 8 * 1024 * 1024
-MAX_API_CHECKS = 25
+MAX_GITHUB_CHECKS = 25
 
 
 def fetch_bytes(url: str, limit: int = MAX_FILE_BYTES) -> bytes:
@@ -128,41 +128,25 @@ def verify_gitiles_commit(repo: str, revision: str) -> None:
 
 
 def verify_commit(repo: str, revision: str) -> str:
-    owner, name = repo.split("/", 1)
-    url = (
-        "https://api.github.com/repos/"
-        f"{quote(owner, safe='')}/{quote(name, safe='')}/commits/{revision}"
-    )
+    url = f"https://github.com/{repo}/commit/{revision}"
     request = Request(
         url,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "User-Agent": "NothingOs5forPhone2-source-audit/1.0",
-            "X-GitHub-Api-Version": "2022-11-28",
-        },
+        headers={"User-Agent": "NothingOs5forPhone2-source-audit/1.0"},
     )
     try:
-        # urllib's default HTTP handler follows GitHub's 301/302 redirects.
+        # Public commit pages follow permanent repository redirects without
+        # consuming the unauthenticated GitHub REST API rate limit.
         with urlopen(request, timeout=30) as response:
             final_url = response.geturl()
-            if urlparse(final_url).hostname != "api.github.com":
-                raise ValidationError(f"Unexpected API redirect host for {repo}: {final_url}")
-            payload = json.loads(response.read(1024 * 1024 + 1).decode("utf-8"))
+            if urlparse(final_url).hostname not in ("github.com", "www.github.com"):
+                raise ValidationError(f"Unexpected commit-page redirect host for {repo}: {final_url}")
+            if f"/commit/{revision}" not in final_url:
+                raise ValidationError(f"Commit page did not resolve the requested SHA for {repo}")
+            response.read(256 * 1024)
     except HTTPError as exc:
-        if exc.code == 403:
-            remaining = exc.headers.get("X-RateLimit-Remaining", "unknown")
-            raise ValidationError(
-                f"GitHub API denied commit check for {repo} (HTTP 403; "
-                f"rate-limit remaining={remaining}). Retry after the limit resets."
-            ) from exc
         raise ValidationError(f"GitHub cannot resolve {repo}@{revision}: HTTP {exc.code}") from exc
-    except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except (URLError, TimeoutError) as exc:
         raise ValidationError(f"Unable to verify {repo}@{revision}: {exc}") from exc
-    actual = payload.get("sha") if isinstance(payload, dict) else None
-    if actual != revision:
-        raise ValidationError(
-            f"Commit mismatch for {repo}: requested {revision}, API returned {actual!r}"
-        )
     return final_url
 
 
@@ -217,9 +201,9 @@ def main() -> int:
                     continue
                 targets.setdefault((repo, revision), set()).add(f"patch:{checkout}")
 
-            if len(targets) > MAX_API_CHECKS:
+            if len(targets) > MAX_GITHUB_CHECKS:
                 raise ValidationError(
-                    f"Refusing {len(targets)} GitHub API calls; safety cap is {MAX_API_CHECKS}"
+                    f"Refusing {len(targets)} GitHub API calls; safety cap is {MAX_GITHUB_CHECKS}"
                 )
 
             for (repo, revision), labels in sorted(targets.items()):

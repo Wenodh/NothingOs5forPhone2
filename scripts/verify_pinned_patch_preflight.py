@@ -115,8 +115,9 @@ def fetch_source_file(url_and_kind: tuple[str, str]) -> bytes:
     return payload
 
 
-def run_patch_check(project_dir: Path, patch_path: Path) -> None:
-    result = subprocess.run(
+def run_patch_check(project_dir: Path, patch_path: Path,
+                    file_entries: list[dict]) -> None:
+    check = subprocess.run(
         ["git", "apply", "--check", "--verbose", str(patch_path)],
         cwd=project_dir,
         env={
@@ -130,11 +131,49 @@ def run_patch_check(project_dir: Path, patch_path: Path) -> None:
         timeout=60,
         check=False,
     )
-    if result.returncode:
-        details = (result.stdout + "\n" + result.stderr).strip()
+    if check.returncode:
+        details = (check.stdout + "\n" + check.stderr).strip()
         raise ValidationError(
             f"git apply --check failed for {patch_path.name}: {details[-5000:]}"
         )
+
+    # Apply only to the temporary file snapshot, never to a source checkout.
+    apply = subprocess.run(
+        ["git", "apply", "--verbose", str(patch_path)],
+        cwd=project_dir,
+        env={
+            **os.environ,
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_LFS_SKIP_SMUDGE": "1",
+            "GIT_CONFIG_NOSYSTEM": "1",
+        },
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    if apply.returncode:
+        details = (apply.stdout + "\n" + apply.stderr).strip()
+        raise ValidationError(
+            f"git apply failed in disposable snapshot for {patch_path.name}: {details[-5000:]}"
+        )
+
+    for entry in file_entries:
+        relative = safe_relative_path(entry.get("path"), patch_path.name)
+        target = project_dir.joinpath(*relative.parts)
+        expected = entry.get("after")
+        if expected is None:
+            if target.exists():
+                raise ValidationError(f"Expected deleted file still exists: {patch_path.name}/{relative}")
+            continue
+        if not target.is_file():
+            raise ValidationError(f"Patched file is missing: {patch_path.name}/{relative}")
+        actual = hashlib.sha256(target.read_bytes()).hexdigest()
+        if actual != expected:
+            raise ValidationError(
+                f"Post-patch SHA-256 mismatch: {patch_path.name}/{relative}; "
+                f"expected {expected}, got {actual}"
+            )
 
 
 def main() -> int:
@@ -176,6 +215,9 @@ def main() -> int:
                     relative = safe_relative_path(file_entry.get("path"), checkout)
                     before = file_entry.get("before")
                     if before is None:
+                        missing_target = project_dir.joinpath(*relative.parts)
+                        if missing_target.exists():
+                            raise ValidationError(f"Expected new file already exists: {checkout}/{relative}")
                         continue
                     url, kind = source_url(
                         project, remotes, default_remote, entry["revision"], str(relative)
@@ -207,15 +249,15 @@ def main() -> int:
                         )
 
                 patch_path = patch_dir / entry["patch"]
-                run_patch_check(project_dir, patch_path)
+                run_patch_check(project_dir, patch_path, file_entries)
                 print(
                     f"PASS {checkout}@{entry['revision']}: "
                     f"{len(file_entries)} base-file states verified; git apply --check passed"
                 )
 
-            print(f"PASS patch preflight: {len(series)} patches; 101 expected file states checked")
+            print(f"PASS patch preflight: {len(series)} patches; 101 before/after file states verified")
             print(f"INFO source bytes fetched: {total_source_bytes}")
-            print("LIMITATION: patches were not applied; no full repositories, LFS payloads, "
+            print("LIMITATION: patches were applied only to disposable snapshots; no full repositories, LFS payloads, "
                   "vendor binaries, build outputs or device images were downloaded.")
     except (ValidationError, OSError, json.JSONDecodeError, KeyError, TypeError,
             concurrent.futures.CancelledError, subprocess.TimeoutExpired) as exc:

@@ -19,7 +19,6 @@ from urllib.request import Request, urlopen
 
 from validate_source_snapshot import (
     ValidationError,
-    read_project_records,
     validate_patch_series_manifest,
 )
 

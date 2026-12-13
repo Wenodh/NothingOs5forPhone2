@@ -182,3 +182,8 @@ The patch index contains 13 distinct project entries and 101 file-state records.
 The upstream helper performs revision and file-state preflight, verifies patch checksums, runs `git apply --check` for pending patches before applying any patch, and checks post-apply hashes. This is a useful guard, but the helper has not been executed by this project. A future read-only `--check` must be done in a disposable fully synced checkout after the patch review.
 
 The official [LineageOS Phone (2) build guide](https://lineageos.github.io/lineage_wiki/devices/Pong/build/) currently lists branches 22.2, 23.0 and 23.2. Therefore, this LineageOS 24.0 device bring-up remains unofficial even though the platform branch is Android 17. The official guide's modern build requirements also reinforce that free GitHub-hosted runners are not a suitable full-build host.
+
+
+### Device-side commit availability spot-check
+
+After the manifest/overlay comparison, the nine device-specific repository revisions were checked against GitHub's commit API. Eight repositories returned the exact pinned SHA. The `Pong-Development/hardware_dolby` repository endpoint returned GitHub's `Moved Permanently` response with a repository-ID redirect; the available connector could not follow that redirect. This is an unresolved endpoint/availability check, not evidence that the commit is missing. The Dolby revision remains pinned in the manifest and its patch checksum passed CI, but the remote Git commit itself still needs independent fetch verification.

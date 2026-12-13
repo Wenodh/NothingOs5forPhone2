@@ -14,10 +14,11 @@
 - [x] Identify the Android 17 / LineageOS 24.0 Phone (2) community bring-up.
 - [x] Pin the audited community source snapshot to immutable commit `3e84d58862728242c8802d785df6c21eec414ed8`.
 - [x] Inspect the full manifest structure: 1,245 project entries, pinned 40-character revisions and unique checkout paths.
+- [x] Audit both HTTPS remotes, the default branch, 23 linkfiles, one copyfile, and overlay replacement metadata; validate safe paths and unique destinations.
 - [x] Compare all nine device-overlay entries against the full manifest by checkout path, repository name and revision.
 - [x] Identify the 13-project / 101-file patch bundle and its checksum-aware apply helper.
 - [x] Fix validator behavior to permit repeated repository names at distinct checkout paths, as valid repo manifests allow.
-- [x] Add tests for repeated project names, duplicate paths, overlay revision mismatch and patch path traversal.
+- [x] Add tests for repeated project names, duplicate paths, overlay revision mismatch, patch path traversal, unknown remotes, unsafe linkfile destinations and duplicate link destinations.
 - [x] Add a pinned-upstream CI verifier that downloads only manifest/JSON/patch text into a temporary directory; no repo sync or script execution.
 - [x] Confirm pinned-upstream CI passes: 1,245 projects, nine matching overlay entries, 13 patch SHA-256 values and 101 file-state records (480,820 bytes fetched).
 - [x] Confirm the Android 17 / LineageOS 24.0 device tree is explicitly unofficial and not listed in the official Phone (2) supported build branches.

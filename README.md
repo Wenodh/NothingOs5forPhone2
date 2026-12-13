@@ -2,7 +2,7 @@
 
 An independent community engineering project exploring a maintainable Android 17 / Nothing OS 5.0-based experience for the Nothing Phone (2), codename **pong**.
 
-> **Status: source evaluation.** A community Android 17 / LineageOS 24.0 source snapshot for Phone (2) has been identified, including a 1,245-project pinned manifest and a patch bundle. It is an unofficial development bring-up, not a verified Nothing OS 5.0 source port. NothingExtended remains a reference candidate; its current first-party download page says the install package is not public yet. This repository does not contain a ROM or produce a flashable build.
+> **Status: source evaluation.** A community Android 17 / LineageOS 24.0 source snapshot for Phone (2) has been identified and pinned to an immutable upstream commit. It includes a 1,245-project resolved manifest and 13 patch files. The source is an unofficial development bring-up, not a verified Nothing OS 5.0 source port. This repository does not contain a ROM or produce a flashable build.
 
 ## Goals
 
@@ -32,19 +32,24 @@ See [the NothingExtended upstream audit](docs/UPSTREAM-AUDIT.md).
 
 ## Android 17 Phone (2) source candidate
 
-The strongest source-build candidate found so far is [Szmazwidi/android_device_nothing_Pong](https://github.com/Szmazwidi/android_device_nothing_Pong/tree/lineage-24.0), a community/development bring-up for Android 17 / LineageOS 24.0. It includes a full resolved manifest snapshot pinning 1,245 projects and a patch bundle for local changes across 13 projects. Its own documentation says a maintainer build succeeded, but also says a new clean build of the packaged recipe has not been performed. It is not an official LineageOS-supported device tree.
+The strongest source-build candidate found so far is [Szmazwidi/android_device_nothing_Pong](https://github.com/Szmazwidi/android_device_nothing_Pong/tree/lineage-24.0), a community/development bring-up for Android 17 / LineageOS 24.0. Its audited snapshot is pinned to commit `3e84d58862728242c8802d785df6c21eec414ed8` and includes a full resolved manifest with 1,245 project entries, a nine-project Phone (2) overlay and a 13-patch source-state bundle covering 101 file-state records. The overlay revisions match the full manifest. Automated CI now fetches only these small text inputs from the immutable commit and verifies manifest structure, overlay consistency and patch checksums.
+
+The source README records a maintainer-reported build, but explicitly says a new clean build of the packaged recipe has not been performed. This is not an official LineageOS-supported Android 17 device tree. The official Phone (2) build guide currently lists LineageOS branches 22.2, 23.0 and 23.2; 24.0 remains an unofficial community bring-up.
 
 The source set includes a Phone (2) device tree, vendor tree, kernel, kernel modules, kernel device trees and related HAL/Glyph components. The vendor tree contains proprietary binaries; public repository visibility does not grant redistribution rights. Do not copy these files into this repository or releases without explicit permission.
 
 This would be a LineageOS-based Android 17 community ROM—not Nothing OS 5.0. It may provide the device foundation for further work, but the Nothing OS 5.0 system layer and NothingExtended source have not been established. The source setup scripts and patch bundle require review before execution.
 
-See [the Android 17 source audit](docs/ANDROID-17-SOURCE-AUDIT.md) for exact manifest/repository revisions, licensing caveats, build requirements and remaining blockers.
+See [the Android 17 source audit](docs/ANDROID-17-SOURCE-AUDIT.md) and [source snapshot verification](docs/SOURCE-SNAPSHOT-VERIFICATION.md).
 
-## Source snapshot verification tooling
+## Source verification tooling
 
-An offline Python validator and unit tests now provide a first verification layer for locally obtained manifests and patch metadata. The tool checks pinned project revisions, duplicate project paths/names, patch-series structure, patch SHA-256 values and safe file-state paths. It does not sync source, apply patches, establish license rights, prove remote object availability, or demonstrate a successful build.
+The repository contains:
+- `scripts/validate_source_snapshot.py`: offline standard-library validator for local manifest, overlay, patch-series and SHA-256 metadata.
+- `scripts/verify_pinned_upstream_snapshot.py`: bounded download of XML/JSON/patch text from one immutable upstream commit, followed by offline validation.
+- `scripts/tests/`: unit tests for manifest, overlay and patch validation.
 
-See [Source snapshot verification](docs/SOURCE-SNAPSHOT-VERIFICATION.md) for inputs and usage. CI runs the validator's syntax checks and unit tests only; it does not download or build Android source.
+GitHub Actions runs syntax checks, unit tests and the pinned metadata check. It does not clone/sync Android repositories, fetch Git LFS objects, execute upstream scripts, apply patches, download ROM/firmware/vendor binaries or build Android. A successful metadata check is not proof that all Git objects are fetchable, that patches compile, or that a ROM boots.
 
 ## Open-source device components
 
@@ -55,9 +60,10 @@ Nothing's official GitHub organization publishes `android_kernel_msm-5.10_nothin
 A full Android 17 build requires a substantial x86-64 Linux host. The community snapshot documentation recommends around 64 GB RAM and 400 GB free disk space. GitHub-hosted free runners are suitable for lightweight repository validation, scripts, metadata and documentation checks—not a full ROM build.
 
 A source build remains blocked until we verify:
-1. The pinned source snapshot and patch bundle with a fresh clean build.
-2. A lawful proprietary dependency extraction/provisioning process.
-3. A genuinely free cloud compute environment with adequate CPU, RAM, disk, runtime and permitted usage.
+1. All pinned Git objects and required Git LFS objects are fetchable.
+2. The patch bundle is validated and reviewed in a clean source checkout.
+3. A lawful proprietary dependency extraction/provisioning process.
+4. A genuinely free cloud compute environment with adequate CPU, RAM, disk, runtime and permitted usage.
 
 No paid compute, paid APIs, paid storage or usage-billed services should be introduced.
 

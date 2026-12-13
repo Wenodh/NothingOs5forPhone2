@@ -51,11 +51,13 @@ python3 -m unittest discover -s scripts/tests -v
 
 CI does **not**:
 - clone or sync the 1,245 Git repositories;
-- fetch Git LFS objects;
+- fetch Git LFS payloads;
 - execute upstream setup or patch scripts;
-- apply patches or modify a source checkout;
+- apply patches to a full Android source checkout;
 - download ROM ZIPs, firmware or proprietary vendor binaries;
 - build or flash an operating system.
+
+A separate project-owned preflight fetches only the 101 changed base files, verifies their before hashes, applies each patch inside an isolated temporary file snapshot, and checks the resulting after hashes. It does not create a full repository checkout.
 
 The pinned snapshot check is intentionally small enough for a GitHub-hosted free runner. The successful workflow run for commit `e0c80a5d76888ff9760f68091db8de47986a6617` reported: 1,245 manifest projects passed; all nine overlay entries matched; all 13 patch files matched their SHA-256 values; all 101 file-state records passed; and 480,820 bytes of metadata/patch text were fetched. [View the successful workflow](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49149919000). Its result validates the pinned metadata and patch archive checksums, not the availability of all remote Git objects.
 
@@ -76,7 +78,7 @@ Static inspection is not equivalent to applying and testing the changes. The pat
 - a Dolby source change accompanied by extensive CRLF-to-LF line-ending churn;
 - vendor availability declarations for XMP Toolkit, Google Highway and Skia.
 
-The upstream `apply-snapshot.py` helper first checks all project HEADs, patch checksums and each file's before/after hash state. For pending patches it runs `git apply --check` before applying any patch, then checks resulting file hashes. This is a useful preflight design, but it does not prove semantic correctness or security. Do not execute it until the complete source tree has been independently synced and the patch contents reviewed; a future read-only `--check` must run in a disposable checkout.
+The upstream `apply-snapshot.py` helper first checks all project HEADs, patch checksums and each file's before/after hash state. For pending patches it runs `git apply --check` before applying any patch, then checks resulting file hashes. Our `scripts/verify_pinned_patch_preflight.py` independently reproduced the changed-file part of that process without executing the upstream helper: all 13 patches passed, all 101 before/after file-state hashes matched, and 446,240 bytes of base source files were fetched. Patches were applied only inside disposable temporary snapshots. [Successful workflow](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49151329762). This proves patch mechanics against the pinned changed files, not full-tree build correctness, semantic security or runtime behavior.
 
 ## Git commit object spot-check
 

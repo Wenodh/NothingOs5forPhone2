@@ -54,6 +54,43 @@ class SourceSnapshotValidationTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             read_manifest(manifest, None)
 
+
+    def test_manifest_rejects_unknown_remote(self):
+        manifest = self.root / "manifest.xml"
+        manifest.write_text(
+            '<manifest><remote name="known" fetch="https://github.com/"/>'
+            '<project name="owner/repo" path="repo" remote="missing" revision="' + "a" * 40 + '"/>'
+            '</manifest>',
+            encoding="utf-8",
+        )
+        with self.assertRaises(ValidationError):
+            read_manifest(manifest, None)
+
+    def test_manifest_rejects_unsafe_linkfile_destination(self):
+        manifest = self.root / "manifest.xml"
+        manifest.write_text(
+            '<manifest><remote name="github" fetch="https://github.com/"/>'
+            '<default remote="github"/>'
+            '<project name="owner/repo" path="repo" revision="' + "a" * 40 + '">'
+            '<linkfile src="safe.txt" dest="../outside"/></project></manifest>',
+            encoding="utf-8",
+        )
+        with self.assertRaises(ValidationError):
+            read_manifest(manifest, None)
+
+    def test_manifest_rejects_duplicate_linkfile_destinations(self):
+        manifest = self.root / "manifest.xml"
+        manifest.write_text(
+            '<manifest><remote name="github" fetch="https://github.com/"/>'
+            '<default remote="github"/>'
+            '<project name="owner/repo" path="repo" revision="' + "a" * 40 + '">'
+            '<linkfile src="one" dest="same"/><copyfile src="two" dest="same"/>'
+            '</project></manifest>',
+            encoding="utf-8",
+        )
+        with self.assertRaises(ValidationError):
+            read_manifest(manifest, None)
+
     def test_manifest_rejects_branch_names(self):
         manifest = self.root / "manifest.xml"
         manifest.write_text(

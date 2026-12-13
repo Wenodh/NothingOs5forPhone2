@@ -252,7 +252,7 @@ def main() -> int:
                 run_patch_check(project_dir, patch_path, file_entries)
                 print(
                     f"PASS {checkout}@{entry['revision']}: "
-                    f"{len(file_entries)} base-file states verified; git apply --check passed"
+                    f"{len(file_entries)} base/after states verified; disposable patch apply passed"
                 )
 
             print(f"PASS patch preflight: {len(series)} patches; 101 before/after file states verified")

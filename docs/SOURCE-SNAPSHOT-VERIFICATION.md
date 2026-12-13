@@ -63,7 +63,7 @@ The pinned snapshot check is intentionally small enough for a GitHub-hosted free
 
 The full manifest was fetched from the pinned commit and structurally inspected: it contains 1,245 project entries, each with a 40-character revision, and no duplicate checkout paths. Repository names do repeat at distinct paths; the validator explicitly permits that valid manifest pattern. The nine overlay entries were compared against the full manifest and their path, repository name and revision values matched.
 
-The patch series describes 13 distinct projects and 101 affected-file state records. The automated pinned-upstream CI step is responsible for checking the actual patch bytes against all 13 recorded SHA-256 values. Do not mark those checksums as verified until that workflow run passes.
+The patch series describes 13 distinct projects and 101 affected-file state records. The pinned-upstream CI step has verified all 13 patch bytes against their recorded SHA-256 values, all 101 file-state records, and all 13 target revisions against the full manifest.
 
 ## Patch review and outstanding risk
 
@@ -72,7 +72,7 @@ Static inspection is not equivalent to applying and testing the changes. The pat
 - Android 17 FCM 6 compatibility-matrix registration;
 - build-system, input dispatcher, Settings API and LineageParts compatibility edits;
 - seven SELinux compatibility ignore entries, which require a security-policy review;
-- a Settings backup-label resource change across 86 locales, which requires UI/behavior validation;
+- a Settings backup-label resource change across 85 locale overlays plus the default resource (86 files), which requires UI/behavior validation;
 - a Dolby source change accompanied by extensive CRLF-to-LF line-ending churn;
 - vendor availability declarations for XMP Toolkit, Google Highway and Skia.
 
@@ -80,7 +80,7 @@ The upstream `apply-snapshot.py` helper first checks all project HEADs, patch ch
 
 ## Git commit object spot-check
 
-A separate redirect-aware workflow checks the nine Phone (2) overlay revisions and all GitHub-hosted patch target revisions through the GitHub commit API. The latest completed run checked 18 exact GitHub commit SHAs, including the redirected Dolby repository. The workflow also checks the three AOSP-hosted patch target commits through Gitiles; check its latest run for the result. This is a targeted check, not a verification of all 1,245 project objects.
+A separate redirect-aware workflow checks the nine Phone (2) overlay revisions and all GitHub-hosted patch target revisions through the GitHub commit API. The latest completed GitHub commit-object run checked 18 exact GitHub commit SHAs, including the redirected Dolby repository. The workflow has been extended to check the three AOSP-hosted patch target commits through Gitiles; the current run must complete before those are marked verified. This is a targeted check, not a verification of all 1,245 project objects.
 
 The static patch review is recorded in [PATCH-REVIEW.md](PATCH-REVIEW.md). It identifies the Settings backup-label substitution and LineageParts touch-progress hook as behavior risks that require full build/UI validation. It also clarifies that the seven SELinux entries are in a versioned compatibility-ignore file, not runtime `allow` rules.
 
@@ -99,11 +99,11 @@ The official [LineageOS Phone (2) build guide](https://lineageos.github.io/linea
 
 ## Next gates
 
-1. Wait for the pinned upstream metadata CI check to pass; inspect all patch checksums and expected counts in its log.
-2. Review manifest remotes, project overrides, `copyfile`/`linkfile` entries and the nine device projects.
-3. Establish whether every pinned Git object and required LFS object is fetchable.
-4. Complete security review of SELinux additions and behavior review of Settings/Dolby changes.
-5. Confirm proprietary dependency extraction, firmware provenance and redistribution restrictions.
+1. Complete the Gitiles check for the three AOSP patch targets and retain the successful log.
+2. Verify the vendor repository's Git LFS pointer metadata and determine which proprietary LFS payloads are required; do not mirror or redistribute them.
+3. Review manifest remotes, project overrides, `copyfile`/`linkfile` entries and all nine device projects.
+4. Confirm proprietary dependency extraction, firmware provenance and redistribution restrictions.
+5. Resolve the Settings label and LineageParts hook behavior, and validate the FCM/VINTF matrix and removed product packages.
 6. Only then attempt a clean source sync/build on verified, genuinely free infrastructure with sufficient CPU, memory, disk and runtime.
 
 Do not run the separate Pong-Development setup script as-is; its destructive directory cleanup, mutable branch clones and remote script execution were identified in the source audit. Do not flash any output as part of metadata validation.

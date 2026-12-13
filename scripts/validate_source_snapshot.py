@@ -81,6 +81,37 @@ def validate_overlay_subset(manifest_path: Path, overlay_path: Path) -> int:
     return len(overlay)
 
 
+
+def validate_patch_series_manifest(series_path: Path, manifest_path: Path) -> int:
+    """Require every patch target to exist in the full manifest at the same SHA."""
+    try:
+        entries = json.loads(series_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValidationError(f"Cannot read patch series {series_path}: {exc}") from exc
+    if not isinstance(entries, list):
+        raise ValidationError(f"{series_path}: top-level JSON value must be an array")
+
+    manifest = read_project_records(manifest_path)
+    for index, entry in enumerate(entries, start=1):
+        if not isinstance(entry, dict):
+            raise ValidationError(f"{series_path}: entry #{index} must be an object")
+        project_path = entry.get("project")
+        revision = entry.get("revision")
+        if not isinstance(project_path, str) or not isinstance(revision, str):
+            raise ValidationError(f"{series_path}: entry #{index} has invalid project/revision")
+        if project_path not in manifest:
+            raise ValidationError(
+                f"{series_path}: patch target is absent from full manifest: {project_path}"
+            )
+        manifest_revision = manifest[project_path][1]
+        if revision != manifest_revision:
+            raise ValidationError(
+                f"{series_path}: revision mismatch for {project_path}; "
+                f"patch={revision}, manifest={manifest_revision}"
+            )
+    return len(entries)
+
+
 def safe_relative_path(value: object, label: str) -> PurePosixPath:
     if not isinstance(value, str) or not value:
         raise ValidationError(f"{label}: expected a non-empty relative path")
@@ -201,6 +232,9 @@ def main() -> int:
                 raise ValidationError("--series and --patch-dir must be supplied together")
             patches, files = read_patch_series(args.series, args.patch_dir, args.expected_patches)
             print(f"PASS patch series: {patches} patches, {files} file-state records; SHA-256 verified")
+            if args.manifest:
+                matched = validate_patch_series_manifest(args.series, args.manifest)
+                print(f"PASS patch targets: {matched} project revisions match the full manifest")
         if not any((args.manifest, args.overlay, args.series)):
             raise ValidationError("provide --manifest, --overlay, and/or --series")
     except ValidationError as exc:

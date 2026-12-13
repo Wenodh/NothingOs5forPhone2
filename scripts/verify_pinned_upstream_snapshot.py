@@ -19,6 +19,7 @@ from validate_source_snapshot import (
     read_manifest,
     read_patch_series,
     validate_overlay_subset,
+    validate_patch_series_manifest,
 )
 
 UPSTREAM_COMMIT = "3e84d58862728242c8802d785df6c21eec414ed8"
@@ -107,11 +108,13 @@ def main() -> int:
             patch_count, file_count = read_patch_series(
                 series, patch_dir, EXPECTED_PATCHES
             )
+            validate_patch_series_manifest(series, manifest)
 
             print(f"PASS upstream commit: {UPSTREAM_COMMIT}")
             print(f"PASS full manifest: {project_count} projects; pinned SHA revisions and unique checkout paths")
             print(f"PASS device overlay: {overlay_count} projects; all match full manifest")
             print(f"PASS patch bundle: {patch_count} patches; {file_count} file-state records; all SHA-256 values match")
+            print("PASS patch targets: all patch revisions match the full manifest")
             print(f"PASS download scope: {total_bytes} bytes of metadata and patch text only")
             print("LIMITATION: no Git object/LFS fetch, patch application, source build, license grant, or device test was performed.")
     except (ValidationError, OSError, json.JSONDecodeError) as exc:

@@ -1,34 +1,37 @@
 # Source snapshot verification
 
-This project uses the community [LineageOS 24.0 / Android 17 Phone (2) snapshot](https://github.com/Szmazwidi/android_device_nothing_Pong/tree/lineage-24.0) as a **candidate for independent evaluation**, not as a verified build baseline or a Nothing OS 5.0 source port.
+This project evaluates the community [LineageOS 24.0 / Android 17 Phone (2) source snapshot](https://github.com/Szmazwidi/android_device_nothing_Pong/tree/lineage-24.0) as a candidate foundation. It is not an official LineageOS 24.0 device port and is not a Nothing OS 5.0 source port.
 
-## What this validator checks
+## Pinned upstream input
 
-`scripts/validate_source_snapshot.py` is an offline, standard-library-only metadata validator. It can check:
+Automated CI verifies this immutable upstream device-tree commit:
 
-- XML parsing and `<project>` entries in a resolved repo manifest;
-- immutable 40-character commit SHA revisions;
-- duplicate project names/paths and unsafe project paths;
-- an optional device overlay manifest;
-- patch-series JSON structure, unique projects/patch names, patch file presence and SHA-256;
-- safe relative file paths and before/after SHA-256 metadata.
+`3e84d58862728242c8802d785df6c21eec414ed8`
 
-It does **not** download or sync repositories, verify that remote Git objects remain available, validate Git signatures, inspect the semantic safety of patches, execute the upstream patch helper, apply patches, validate proprietary blob rights, or prove that a ROM builds or boots. A successful metadata check is not a build result.
+The pinned files are:
+- [Full resolved manifest](https://github.com/Szmazwidi/android_device_nothing_Pong/blob/3e84d58862728242c8802d785df6c21eec414ed8/manifests/pong-a17-full-known-good.xml)
+- [Phone (2) overlay manifest](https://github.com/Szmazwidi/android_device_nothing_Pong/blob/3e84d58862728242c8802d785df6c21eec414ed8/manifests/pong-a17-known-good.xml)
+- [Patch series](https://github.com/Szmazwidi/android_device_nothing_Pong/blob/3e84d58862728242c8802d785df6c21eec414ed8/manifests/patches/series.json)
+- [Snapshot notes](https://github.com/Szmazwidi/android_device_nothing_Pong/blob/3e84d58862728242c8802d785df6c21eec414ed8/manifests/README.md)
 
-## Obtain the inputs
+The upstream snapshot describes 1,245 pinned project revisions, a nine-project Phone (2) overlay and 13 patch files. The overlay revisions should be an exact subset of the full manifest by checkout path, repository name and commit SHA.
 
-Use the upstream repository's documented source snapshot and retain its original provenance. The relevant upstream files are:
+## Automated verification
 
-- [Full resolved manifest](https://github.com/Szmazwidi/android_device_nothing_Pong/blob/lineage-24.0/manifests/pong-a17-full-known-good.xml)
-- [Pinned Phone (2) overlay](https://github.com/Szmazwidi/android_device_nothing_Pong/blob/lineage-24.0/manifests/pong-a17-known-good.xml)
-- [Patch series and patches directory](https://github.com/Szmazwidi/android_device_nothing_Pong/tree/lineage-24.0/manifests/patches)
-- [Snapshot notes](https://github.com/Szmazwidi/android_device_nothing_Pong/blob/lineage-24.0/manifests/README.md)
+Two scripts provide separate responsibilities:
 
-Keep the full manifest, overlay, `series.json` and patch files in a separate local audit directory. Do not copy vendor blobs, firmware, ROM ZIPs, signing keys or other proprietary payloads into this repository.
+### Offline validator
 
-## Run the offline checks
+`scripts/validate_source_snapshot.py` uses only the Python standard library. It checks:
+- XML parsing, expected project counts and immutable 40-character commit SHAs;
+- unique checkout paths and safe project paths;
+- repeated repository names at distinct checkout paths (valid in repo manifests);
+- device overlay membership and exact name/revision agreement with the full manifest;
+- patch-series JSON structure, unique projects and patch filenames;
+- patch-file existence and SHA-256 equality;
+- safe relative paths and before/after file-state SHA-256 metadata.
 
-From this repository root (adjust paths to your local audit directory):
+Run it against local files:
 
 ```bash
 python3 scripts/validate_source_snapshot.py \
@@ -42,15 +45,59 @@ python3 scripts/validate_source_snapshot.py \
 python3 -m unittest discover -s scripts/tests -v
 ```
 
-The expected counts above reflect the upstream snapshot as documented at audit time. If upstream changes the snapshot, review the diff and update the expected values deliberately rather than weakening the checks.
+### Pinned upstream CI check
 
-## Safe next steps after metadata validation
+`scripts/verify_pinned_upstream_snapshot.py` downloads only the XML manifest files, JSON patch index and patch text from the immutable commit above. It stores them in a temporary directory and invokes the offline validator. It has per-file and total download caps.
 
-1. Review the manifest's remotes, project overrides, copyfile/linkfile entries and every pinned source revision.
-2. Confirm all 1,245 Git objects and required Git LFS objects can actually be fetched; a syntactically pinned SHA does not guarantee availability.
-3. Review all patch content and the checksum-aware upstream helper. Run the helper's read-only `--check` only in a disposable, fully synced checkout after reviewing it.
-4. Review SELinux policy changes, the localized Settings resource edits and Dolby line-ending churn with subsystem owners.
-5. Establish lawful proprietary dependency extraction/provisioning and matching firmware requirements.
-6. Only then consider a clean build on a verified, genuinely free host with adequate resources. The published notes recommend approximately 64 GB RAM and 400 GB free disk.
+CI does **not**:
+- clone or sync the 1,245 Git repositories;
+- fetch Git LFS objects;
+- execute upstream setup or patch scripts;
+- apply patches or modify a source checkout;
+- download ROM ZIPs, firmware or proprietary vendor binaries;
+- build or flash an operating system.
+
+The pinned snapshot check is intentionally small enough for a GitHub-hosted free runner. Its result validates the metadata and patch archive checksums, not the availability of all remote Git objects.
+
+## Current upstream observations
+
+The full manifest was fetched from the pinned commit and structurally inspected: it contains 1,245 project entries, each with a 40-character revision, and no duplicate checkout paths. Repository names do repeat at distinct paths; the validator explicitly permits that valid manifest pattern. The nine overlay entries were compared against the full manifest and their path, repository name and revision values matched.
+
+The patch series describes 13 distinct projects and 101 affected-file state records. The automated pinned-upstream CI step is responsible for checking the actual patch bytes against all 13 recorded SHA-256 values. Do not mark those checksums as verified until that workflow run passes.
+
+## Patch review and outstanding risk
+
+Static inspection is not equivalent to applying and testing the changes. The patch bundle includes:
+- product package-list changes in `build/make`;
+- Android 17 FCM 6 compatibility-matrix registration;
+- build-system, input dispatcher, Settings API and LineageParts compatibility edits;
+- seven SELinux compatibility ignore entries, which require a security-policy review;
+- a Settings backup-label resource change across 86 locales, which requires UI/behavior validation;
+- a Dolby source change accompanied by extensive CRLF-to-LF line-ending churn;
+- vendor availability declarations for XMP Toolkit, Google Highway and Skia.
+
+The upstream `apply-snapshot.py` helper first checks all project HEADs, patch checksums and each file's before/after hash state. For pending patches it runs `git apply --check` before applying any patch, then checks resulting file hashes. This is a useful preflight design, but it does not prove semantic correctness or security. Do not execute it until the complete source tree has been independently synced and the patch contents reviewed; a future read-only `--check` must run in a disposable checkout.
+
+## What successful validation does not prove
+
+A successful metadata workflow does not establish:
+- availability of all 1,245 Git commit objects or Git LFS payloads;
+- source-host permanence or future fetchability;
+- license grants for proprietary blobs or firmware;
+- that the patches compile or behave correctly;
+- a clean reproducible Android build;
+- bootability or hardware functionality on a physical Phone (2);
+- that the resulting ROM contains Nothing OS 5.0.
+
+The official [LineageOS Phone (2) build guide](https://lineageos.github.io/lineage_wiki/devices/Pong/build/) currently documents supported branches 22.2, 23.0 and 23.2. The 24.0 candidate remains an unofficial community bring-up. The official guide recommends 64 GB RAM and 400 GB free storage for modern builds; GitHub-hosted free runners are not a full-build solution.
+
+## Next gates
+
+1. Wait for the pinned upstream metadata CI check to pass; inspect all patch checksums and expected counts in its log.
+2. Review manifest remotes, project overrides, `copyfile`/`linkfile` entries and the nine device projects.
+3. Establish whether every pinned Git object and required LFS object is fetchable.
+4. Complete security review of SELinux additions and behavior review of Settings/Dolby changes.
+5. Confirm proprietary dependency extraction, firmware provenance and redistribution restrictions.
+6. Only then attempt a clean source sync/build on verified, genuinely free infrastructure with sufficient CPU, memory, disk and runtime.
 
 Do not run the separate Pong-Development setup script as-is; its destructive directory cleanup, mutable branch clones and remote script execution were identified in the source audit. Do not flash any output as part of metadata validation.

@@ -64,7 +64,7 @@ Use it only as a repository inventory. Recreate the source checkout with explici
 
 ## What remains unproven / blocked
 
-1. No verified complete Android 17 ROM manifest or system source baseline has yet been pinned for this project.
+1. A candidate complete Android 17 / LineageOS 24.0 manifest snapshot is now identified in the Szmazwidi Phone (2) device-tree repository. It pins 1,245 projects, but its build recipe and source state have not been independently reproduced by this project.
 2. No proof these trees are the source used by NothingExtended.
 3. No source or build manifest for the Nothing OS 5.0 / NothingExtended system layer has been established.
 4. Vendor binary redistribution permissions are not established.
@@ -74,6 +74,63 @@ Use it only as a repository inventory. Recreate the source checkout with explici
 
 ## Recommended direction
 
-Keep NothingExtended as a reference candidate while evaluating a source-based Android 17 community ROM foundation using the Pong-Development device integration as one candidate. Do not call that foundation Nothing OS 5.0. First choose and pin a compatible Android 17 system manifest, audit licenses and proprietary extraction, and confirm free build capacity. Only then attempt a reproducible build.
+Keep NothingExtended as a reference candidate. The preferred source-build candidate is now the community LineageOS 24.0 / Android 17 snapshot described below, subject to a fresh clean-build reproduction, full license review, vendor blob handling and free build capacity. This would produce a LineageOS-based community ROM, not Nothing OS 5.0. Do not relabel it as Nothing OS 5.0.
 
 The official Nothing Phone (2) kernel source remains a separate upstream reference; it does not replace the need to audit the current community kernel and its dependencies.
+
+
+## Stronger source-build candidate: LineageOS 24.0 / Android 17
+
+Repository: https://github.com/Szmazwidi/android_device_nothing_Pong  
+Branch: lineage-24.0  
+Observed branch head at audit time: 3e84d58862728242c8802d785df6c21eec414ed8 (2026-10-31)
+
+The repository README explicitly identifies this as a community/development bring-up for Nothing Phone (2), Android 17 / LineageOS 24.0, and states that it is **not an official LineageOS-supported device tree**. This is more complete than the standalone Pong-Development branch-17 inventory because it includes a source manifest strategy and a captured patch bundle.
+
+### Manifest and pinned device components
+
+The repository includes:
+- manifests/pong-a17.xml — tracking manifest;
+- manifests/pong-a17-known-good.xml — nine Pong-specific projects pinned to commit SHAs;
+- manifests/pong-a17-full-known-good.xml — a full resolved snapshot of 1,245 projects;
+- manifests/patches/series.json and patch files — captured local changes across 13 projects / 101 files;
+- manifests/apply-snapshot.py — a helper that checks project revisions and SHA-256 file states before applying the patch series.
+
+The base platform is LineageOS/android branch lineage-24.0, pinned in the full snapshot to commit ad6b6d6bfc16cb0cd3c39db18685a72a6a43985a. GitHub reports that platform manifest commit as signature-verified. The nine device-side projects in the known-good overlay are pinned as follows:
+
+| Component | Repository | Pinned revision |
+|---|---|---|
+| Device tree | Szmazwidi/android_device_nothing_Pong | c9425ecc64ac12e9fd1dc040c5a119d4e23d865a |
+| Vendor tree | Szmazwidi/android_vendor_nothing_Pong | 98f9d0c45cc65c85700b5c4d060d40f212777ade |
+| Kernel | Szmazwidi/android_kernel_nothing_sm8475 | 8b2c0753904d99b4d340ace6b0ba64961a6dfe0c |
+| Kernel modules | Pong-Development/kernel_nothing_sm8475-modules | d34593c143cae9f3fd0419fc0f2c88d51c1eca2e |
+| Kernel device trees | Nothing-phone-2-Development/android_kernel_nothing_sm8475-devicetrees | 4b06eb8d7c0bbc548a5f3336ac201e4fb29ccaf8 |
+| Dolby | Pong-Development/hardware_dolby | d3f3d0e1e009bc1faebc9e4c4209e216777aa326 |
+| Qualcomm display | Pong-Development/hardware_qcom-caf_sm8450_display | 030e10b9e8ab9c40d26c9560dc8649417ff0dc05 |
+| Glyph Adapter | Pong-Development/packages_apps_GlyphAdapter | 9f43981b04189d8ec2026673153fb807b4b74b7c |
+| Paranoid Glyph | Pong-Development/packages_apps_ParanoidGlyph | 81443b0faebc7290c240a6f1b00ddc0c3fc39965 |
+
+The full snapshot pins all platform projects and includes the manifest's copyfile/linkfile entries. Its support README says the source checkout was captured on 2026-09-14 and the maintainer had a successful build at that time. It also explicitly says a new clean build of the packaged recipe had **not** been performed. This is a maintainer-reported build result, not an independently reproduced result.
+
+### Official support boundary
+
+The current LineageOS Phone (2) build wiki lists official supported branches 22.2, 23.0 and 23.2. It does not list 24.0. The 24.0 tree must therefore be treated as an unofficial community bring-up, consistent with its own README.
+
+References:
+- Community Android 17 device tree and build notes: https://github.com/Szmazwidi/android_device_nothing_Pong/tree/lineage-24.0
+- Full known-good manifest: https://github.com/Szmazwidi/android_device_nothing_Pong/blob/lineage-24.0/manifests/pong-a17-full-known-good.xml
+- Snapshot notes: https://github.com/Szmazwidi/android_device_nothing_Pong/blob/lineage-24.0/manifests/README.md
+- Official LineageOS Phone (2) build guide: https://lineageos.github.io/lineage_wiki/devices/Pong/build/
+- Official LineageOS manifest: https://github.com/LineageOS/android/tree/lineage-24.0
+
+### Build and provenance caveats
+
+The community README states that a source archive/build existed on the maintainer's local machine, but the repository currently has no GitHub releases and no GitHub Actions runs. A new build using the published full manifest and patch bundle has not been independently completed here.
+
+The README describes a 64 GB RAM / 400 GB free-disk host recommendation for the build. That rules out treating ordinary free GitHub-hosted runners as a viable full-build environment. We still need to identify a genuinely free machine with sufficient x86-64 resources and acceptable runtime.
+
+The vendor tree uses Git LFS for proprietary camera libraries and includes other proprietary Nothing/Qualcomm binaries. Do not mirror these blobs or include them in this project. Any local build must establish the applicable rights and use a lawful extraction/provisioning method. The snapshot helper itself should be reviewed, and the 13-project patch series should be inspected before execution; no third-party scripts or patches have been executed by this project.
+
+### Decision update
+
+This is currently the strongest source-based Android 17 candidate found for Phone (2). It can support a LineageOS 24.0 community ROM bring-up if its full snapshot is independently reproduced. It does not provide the Nothing OS 5.0 system layer, NothingExtended source, or rights to redistribute proprietary vendor files. The target must remain described accurately as a LineageOS-based Android 17 community ROM unless a lawful Nothing OS 5.0 source/port path is separately established.

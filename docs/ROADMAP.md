@@ -19,7 +19,7 @@
 - [x] Fix validator behavior to permit repeated repository names at distinct checkout paths, as valid repo manifests allow.
 - [x] Add tests for repeated project names, duplicate paths, overlay revision mismatch and patch path traversal.
 - [x] Add a pinned-upstream CI verifier that downloads only manifest/JSON/patch text into a temporary directory; no repo sync or script execution.
-- [ ] Confirm the new pinned-upstream CI run passes all 13 patch SHA-256 checks.
+- [x] Confirm pinned-upstream CI passes: 1,245 projects, nine matching overlay entries, 13 patch SHA-256 values and 101 file-state records (480,820 bytes fetched).
 - [x] Confirm the Android 17 / LineageOS 24.0 device tree is explicitly unofficial and not listed in the official Phone (2) supported build branches.
 - [x] Identify the separate Pong-Development Android 17 device/vendor/kernel source repositories.
 - [x] Inspect the Pong-Development setup script and record unsafe/non-reproducible behavior; do not run it as-is.

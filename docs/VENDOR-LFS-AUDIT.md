@@ -18,12 +18,14 @@ Total LFS payload size declared by these six pointers: **436,562,944 bytes (abou
 
 ## Automated check
 
+The six pointer contents and their OID/size fields were inspected from Git blob objects at the pinned vendor commit. To keep CI independent of GitHub's unauthenticated REST API rate limits, the workflow uses the six reviewed, immutable pointer records above.
+
 `scripts/verify_vendor_lfs_metadata.py`:
-1. Reads the pinned vendor commit's recursive Git tree and refuses truncated results.
-2. Reads `.gitattributes` and resolves every `filter=lfs` path to a tracked blob.
-3. Fetches the Git blob objects for those paths and validates the standard LFS pointer version, SHA-256 OID and declared size.
-4. Sends one Git LFS batch `operation=download` metadata request and checks that every pointer receives a download action.
-5. Never follows a download action and never downloads an LFS payload.
+1. Fetches only the pinned `.gitattributes` text file from the immutable vendor commit.
+2. Confirms all six expected proprietary paths remain declared with `filter=lfs`.
+3. Sends one Git LFS batch `operation=download` metadata request containing the six pinned OIDs and sizes.
+4. Checks that every object receives a download action, without printing or following its signed URL.
+5. Never downloads an LFS payload.
 
 A successful batch response proves that the LFS service advertises a download action for each pointer at check time. It does **not** verify the downloaded payload bytes against the OID, prove long-term availability, or grant redistribution rights. The binary blobs remain proprietary vendor dependencies unless their terms establish otherwise.
 

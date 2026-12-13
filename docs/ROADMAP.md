@@ -27,6 +27,7 @@
 - [ ] Complete detailed security review of the seven SELinux compatibility ignore entries.
 - [ ] Validate the 86-locale Settings resource change and Dolby patch behavior in a clean checkout.
 - [ ] Verify every pinned Git object and required Git LFS object is fetchable.
+- [x] Independently confirm eight of nine Phone (2)-specific pinned commit SHAs through GitHub's commit API; the Dolby repository endpoint returned a 301 redirect and remains unresolved.
 - [ ] Verify vendor LFS objects, proprietary blob provenance and applicable usage/redistribution terms.
 - [ ] Verify exact stock firmware requirements and safe rollback path.
 - [ ] Verify whether the NothingExtended install package and OTA are currently downloadable, and obtain hashes/signatures.

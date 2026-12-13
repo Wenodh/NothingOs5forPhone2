@@ -46,7 +46,7 @@ def read_project_records(path: Path) -> dict[str, tuple[str, str]]:
         if (
             normalized.is_absolute()
             or ".." in normalized.parts
-            or "\\\\" in project_path
+            or chr(92) in project_path
             or ":" in normalized.parts[0]
         ):
             raise ValidationError(f"{path}: unsafe project path: {project_path}")
@@ -89,7 +89,7 @@ def safe_relative_path(value: object, label: str) -> PurePosixPath:
         path.is_absolute()
         or ".." in path.parts
         or str(path) in ("", ".")
-        or "\\\\" in value
+        or chr(92) in value
         or ":" in path.parts[0]
     ):
         raise ValidationError(f"{label}: unsafe relative path: {value}")
@@ -128,7 +128,7 @@ def read_patch_series(series_path: Path, patch_dir: Path,
             not isinstance(patch_name, str)
             or not patch_name
             or PurePosixPath(patch_name).name != patch_name
-            or "\\\\" in patch_name
+            or chr(92) in patch_name
         ):
             raise ValidationError(f"{label}: patch must be a plain filename")
         if patch_name in patch_names:

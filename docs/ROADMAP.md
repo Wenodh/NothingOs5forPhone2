@@ -11,25 +11,28 @@
 - [x] Record its declared Android 17 / Nothing OS 5.0 target and Nothing OS 4.1 B4.1 vendor/kernel base.
 - [x] Compare first-party download-page state with secondary reporting of R1.0.1.
 - [x] Identify Nothing's public Phone (2) kernel/device-tree repository and inspect its license and release notes.
-- [x] Identify an Android 17 Phone (2) community source set: device tree, vendor, kernel, modules and kernel device trees.
-- [x] Inspect the device product configuration and confirm it is Lineage-style integration, not a verified Nothing OS 5.0 system source.
-- [x] Inspect the source setup script and record unsafe/non-reproducible behavior; do not run it as-is.
+- [x] Identify the Android 17 / LineageOS 24.0 Phone (2) community bring-up.
+- [x] Find its full resolved 1,245-project manifest snapshot and nine-project pinned device overlay.
+- [x] Record the 13-project / 101-file patch bundle and its checksum-based apply helper.
+- [x] Confirm the Android 17 / LineageOS 24.0 device tree is explicitly unofficial and not listed in the official Phone (2) supported build branches.
+- [x] Identify the separate Pong-Development Android 17 device/vendor/kernel source repositories.
+- [x] Inspect the Pong-Development setup script and record unsafe/non-reproducible behavior; do not run it as-is.
+- [ ] Independently reproduce the LineageOS 24.0 full snapshot with a clean sync/build.
+- [ ] Inspect all 13 patch files and the snapshot helper before applying them.
+- [ ] Verify vendor LFS objects, proprietary blob provenance and applicable usage/redistribution terms.
+- [ ] Verify exact stock firmware requirements and safe rollback path.
 - [ ] Verify whether the NothingExtended install package and OTA are currently downloadable, and obtain hashes/signatures.
 - [ ] Obtain maintainer confirmation of NothingExtended canonical source repositories, manifest and build instructions.
-- [ ] Select and verify a complete Android 17 system ROM source manifest compatible with the device tree.
-- [ ] Pin compatible device, kernel, module, kernel-device-tree and HAL revisions; verify their build interfaces.
-- [ ] Audit licenses for every adopted component and establish a lawful proprietary dependency extraction process.
-- [ ] Verify current NothingExtended changelog, security patch level, exact firmware prerequisites and rollback path.
+- [ ] Establish whether a genuine Nothing OS 5.0 system layer can be lawfully sourced or ported; do not call LineageOS a Nothing OS port.
+- [ ] Verify genuinely free cloud compute with adequate x86-64 CPU, RAM, disk and runtime.
 - [ ] Collect independent Phone (2) reports, especially India UPI/banking, NFC, VoLTE, Wi-Fi Calling, camera, Glyph, proximity, encryption and battery.
-- [ ] Decide whether to continue as a source-based AOSP/community ROM, obtain a lawful NothingExtended source baseline, or keep NothingExtended as binary-only reference.
 
 ## Milestone 2 — Reproducible source baseline
 - [ ] Select the baseline only after Milestone 1 gates pass.
-- [ ] Pin manifest, device tree, kernel, modules, HALs and all source revisions by immutable commit SHA.
+- [ ] Pin the complete manifest and every device, kernel, module, HAL and vendor source revision by immutable commit SHA.
 - [ ] Audit proprietary dependencies and blob extraction provenance; keep unlicensed binaries out of the public repository.
 - [ ] Document the build environment and reviewed build commands.
-- [ ] Verify genuinely free compute with adequate CPU, RAM, disk and runtime.
-- [ ] Reproduce a clean baseline build and retain build logs/provenance.
+- [ ] Reproduce a clean baseline build using verified free compute and retain build logs/provenance.
 
 ## Milestone 3 — Project changes
 - [ ] Create subsystem-specific patches.

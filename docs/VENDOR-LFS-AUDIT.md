@@ -27,4 +27,4 @@ Total LFS payload size declared by these six pointers: **436,562,944 bytes (abou
 
 A successful batch response proves that the LFS service advertises a download action for each pointer at check time. It does **not** verify the downloaded payload bytes against the OID, prove long-term availability, or grant redistribution rights. The binary blobs remain proprietary vendor dependencies unless their terms establish otherwise.
 
-The CI workflow is expected to run this bounded metadata-only check. Check its latest run before treating the LFS batch availability check as passed.
+The metadata-only check passed in [workflow run 49150831585](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49150831585): all six pointer files were valid and the Git LFS batch endpoint returned download actions for all six objects. The workflow did not download any of the 436,562,944 payload bytes. This is an availability signal only; it does not verify payload checksums or licensing.

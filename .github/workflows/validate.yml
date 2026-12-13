@@ -30,7 +30,7 @@ jobs:
         run: bash scripts/validate-project.sh
 
       - name: Validate source snapshot validator syntax
-        run: python3 -m py_compile scripts/validate_source_snapshot.py scripts/verify_pinned_upstream_snapshot.py scripts/verify_pinned_git_objects.py
+        run: python3 -m py_compile scripts/validate_source_snapshot.py scripts/verify_pinned_upstream_snapshot.py scripts/verify_pinned_git_objects.py scripts/verify_vendor_lfs_metadata.py
 
       - name: Test source snapshot validator
         run: python3 -m unittest discover -s scripts/tests -v
@@ -40,3 +40,6 @@ jobs:
 
       - name: Verify pinned device and patch Git commit objects
         run: python3 scripts/verify_pinned_git_objects.py
+
+      - name: Verify vendor Git LFS pointers without downloading payloads
+        run: python3 scripts/verify_vendor_lfs_metadata.py

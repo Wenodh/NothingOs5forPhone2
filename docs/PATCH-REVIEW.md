@@ -1,6 +1,6 @@
 # Android 17 patch review
 
-**Review scope:** static review of the 13 patch files in the immutable source snapshot `3e84d58862728242c8802d785df6c21eec414ed8`. The review did not apply patches, compile Android, run tests from upstream, or validate behavior on a device.
+**Review scope:** static review of the 13 patch files in the immutable source snapshot `3e84d58862728242c8802d785df6c21eec414ed8`. The static review did not compile Android, run tests from upstream, or validate behavior on a device. A separate CI preflight later applied the patches only to disposable snapshots containing the exact changed base files.
 
 ## Commit and patch integrity
 
@@ -83,6 +83,19 @@ The patch removes `@Override` from `updateTouchProgress`, with a comment that An
 The patches add `vendor_available: true` to `zuid_md5`, `xmp_toolkit_sdk`, `libhwy` and `libskia_skcms`.
 
 **Finding:** these declarations permit vendor-side dependency use. Verify module dependency closure, VNDK/vendor interface constraints and licensing for the actual linked libraries.
+
+## Disposable patch application preflight
+
+The CI workflow [49151329762](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49151329762) completed a read-only source-file preflight for all 13 patches:
+
+- Downloaded only the 101 file paths listed in the pinned patch index, from their exact manifest commit revisions.
+- Verified every existing base file against its recorded `before` SHA-256.
+- Confirmed the new-file paths were absent before patching.
+- Ran `git apply --check` and applied each patch only inside a temporary directory containing those changed files.
+- Verified every resulting file against its recorded `after` SHA-256.
+- Fetched 446,240 bytes of source-file content for the preflight.
+
+All 13 patch applications and all 101 before/after file-state checks passed. No full Git repository was cloned, no patch was applied to an Android source checkout, no upstream script was executed, and no build or device test was run. This validates patch mechanics and the snapshot's file hashes; it does not validate compilation, runtime behavior, security policy outcomes or license rights.
 
 ## Review outcome
 

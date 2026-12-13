@@ -201,7 +201,7 @@ def main() -> int:
 
             if len(targets) > MAX_GITHUB_CHECKS:
                 raise ValidationError(
-                    f"Refusing {len(targets)} GitHub API calls; safety cap is {MAX_GITHUB_CHECKS}"
+                    f"Refusing {len(targets)} GitHub commit-page checks; safety cap is {MAX_GITHUB_CHECKS}"
                 )
 
             for (repo, revision), labels in sorted(targets.items()):
@@ -213,7 +213,7 @@ def main() -> int:
                 print(f"PASS android.googlesource.com/{repo}@{revision} ({', '.join(sorted(labels))})")
             print(f"PASS Gitiles commit objects: {len(gitiles_targets)} exact SHA matches")
             print(f"INFO unsupported remote targets deferred: {len(other_targets)}")
-            print("LIMITATION: commit API availability does not prove full clone/LFS availability, "
+            print("LIMITATION: commit-page availability does not prove full clone/LFS availability, "
                   "license rights, patch applicability, build success or device compatibility.")
     except (ValidationError, OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

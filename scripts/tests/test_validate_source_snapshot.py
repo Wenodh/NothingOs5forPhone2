@@ -6,7 +6,12 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from validate_source_snapshot import ValidationError, read_manifest, read_patch_series
+from validate_source_snapshot import (
+    ValidationError,
+    read_manifest,
+    read_patch_series,
+    validate_overlay_subset,
+)
 
 
 class SourceSnapshotValidationTests(unittest.TestCase):
@@ -25,6 +30,29 @@ class SourceSnapshotValidationTests(unittest.TestCase):
         )
         self.assertEqual(read_manifest(manifest, 1), 1)
 
+    def test_manifest_allows_same_repository_at_distinct_checkout_paths(self):
+        manifest = self.root / "manifest.xml"
+        manifest.write_text(
+            '<manifest>'
+            '<project name="LineageOS/common" path="device/a" revision="' + "a" * 40 + '"/>'
+            '<project name="LineageOS/common" path="device/b" revision="' + "b" * 40 + '"/>'
+            '</manifest>',
+            encoding="utf-8",
+        )
+        self.assertEqual(read_manifest(manifest, 2), 2)
+
+    def test_manifest_rejects_duplicate_checkout_paths(self):
+        manifest = self.root / "manifest.xml"
+        manifest.write_text(
+            '<manifest>'
+            '<project name="platform/a" path="same" revision="' + "a" * 40 + '"/>'
+            '<project name="platform/b" path="same" revision="' + "b" * 40 + '"/>'
+            '</manifest>',
+            encoding="utf-8",
+        )
+        with self.assertRaises(ValidationError):
+            read_manifest(manifest, None)
+
     def test_manifest_rejects_branch_names(self):
         manifest = self.root / "manifest.xml"
         manifest.write_text(
@@ -33,6 +61,20 @@ class SourceSnapshotValidationTests(unittest.TestCase):
         )
         with self.assertRaises(ValidationError):
             read_manifest(manifest, None)
+
+    def test_overlay_must_match_full_manifest_revision(self):
+        full = self.root / "full.xml"
+        overlay = self.root / "overlay.xml"
+        full.write_text(
+            '<manifest><project name="device/tree" path="device/tree" revision="' + "a" * 40 + '"/></manifest>',
+            encoding="utf-8",
+        )
+        overlay.write_text(
+            '<manifest><project name="device/tree" path="device/tree" revision="' + "b" * 40 + '"/></manifest>',
+            encoding="utf-8",
+        )
+        with self.assertRaises(ValidationError):
+            validate_overlay_subset(full, overlay)
 
     def test_patch_series_verifies_checksum_and_file_hashes(self):
         patch_dir = self.root / "patches"

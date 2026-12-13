@@ -28,7 +28,7 @@
 - [x] Statically review the Settings resource change and Dolby patch; record the backup-label wording regression and line-ending-only Dolby churn.
 - [ ] Verify all 1,245 pinned Git objects and required Git LFS payloads; current automated spot-check covers nine device projects and 13 patch targets.
 - [x] Verify 18 exact GitHub commit objects across device and patch targets, following permanent redirects (including Dolby).
-- [ ] Verify the three AOSP Gitiles patch-target commits in the latest workflow run.
+- [x] Verify all three AOSP Gitiles patch-target commits; 21 unique device/patch-target commit objects now resolve exactly.
 - [ ] Inspect vendor Git LFS pointer metadata and verify LFS payload availability without downloading/redistributing proprietary binaries; audit provenance and terms.
 - [ ] Verify exact stock firmware requirements and safe rollback path.
 - [ ] Verify whether the NothingExtended install package and OTA are currently downloadable, and obtain hashes/signatures.

@@ -131,6 +131,22 @@ The README describes a 64 GB RAM / 400 GB free-disk host recommendation for the 
 
 The vendor tree uses Git LFS for proprietary camera libraries and includes other proprietary Nothing/Qualcomm binaries. Do not mirror these blobs or include them in this project. Any local build must establish the applicable rights and use a lawful extraction/provisioning method. The snapshot helper itself should be reviewed, and the 13-project patch series should be inspected before execution; no third-party scripts or patches have been executed by this project.
 
+### Initial static review of the 13-project patch bundle
+
+The published patch series was inspected at a content level. The changes are source/build compatibility edits rather than an installer or binary payload. The initial scan found no obvious shell execution, network fetch, credential material or destructive filesystem commands embedded in the patch files.
+
+Notable changes that still require validation in a clean checkout:
+- Android build/product package list adjustments and a null-safe Soong config lookup.
+- Android 17 FCM 6 compatibility-matrix addition and associated build registration.
+- A Lineage compatibility library dependency addition.
+- Settings-provider and LineageParts API compatibility edits.
+- Seven additional SELinux compatibility ignore entries; these need security-policy review.
+- A vendor/lineage settings label replacement across 86 locale files, changing the backup-settings label resource to a privacy-settings label; verify the intended UI behavior.
+- A Dolby patch that normalizes CRLF to LF across a 768-line Kotlin file (768 removed and 768 added lines), alongside the intended small source fix. This creates noisy churn and should be reviewed carefully.
+- Vendor availability declarations for XMP Toolkit, Google Highway and Skia libraries.
+
+The checksum-aware apply helper uses Python and git subprocess calls without shell=True and checks project HEADs, patch hashes and before/after file hashes before applying. This is a useful safety property, but it does not replace semantic review or a clean build. No helper or patch was executed by this project.
+
 ### Decision update
 
 This is currently the strongest source-based Android 17 candidate found for Phone (2). It can support a LineageOS 24.0 community ROM bring-up if its full snapshot is independently reproduced. It does not provide the Nothing OS 5.0 system layer, NothingExtended source, or rights to redistribute proprietary vendor files. The target must remain described accurately as a LineageOS-based Android 17 community ROM unless a lawful Nothing OS 5.0 source/port path is separately established.

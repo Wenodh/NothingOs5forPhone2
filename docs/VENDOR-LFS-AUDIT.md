@@ -16,6 +16,8 @@ The pinned Git tree is complete in GitHub's recursive tree response (`truncated=
 
 Total LFS payload size declared by these six pointers: **436,562,944 bytes (about 416.3 MiB)**.
 
+The pinned vendor `Pong-vendor.mk` references all six libraries in its `PRODUCT_PACKAGES` list, so these are not merely unused files in the repository: they are declared vendor build dependencies. The root of the pinned vendor tree has no `LICENSE`, `COPYING` or `NOTICE` file. This does not rule out separate upstream terms, but no redistribution grant was found in those root-level files. Do not copy these blobs into this project or publish them in a ROM until their provenance and redistribution rights are established. [Pinned vendor makefile](https://github.com/Szmazwidi/android_vendor_nothing_Pong/blob/98f9d0c45cc65c85700b5c4d060d40f212777ade/Pong-vendor.mk).
+
 ## Automated check
 
 The six pointer contents and their OID/size fields were inspected from Git blob objects at the pinned vendor commit. To keep CI independent of GitHub's unauthenticated REST API rate limits, the workflow uses the six reviewed, immutable pointer records above.

@@ -158,7 +158,7 @@ The project now contains `scripts/validate_source_snapshot.py`, a standard-libra
 
 The CI workflow now runs Python syntax compilation and unit tests. It deliberately does not fetch or sync the 1,245-project Android source tree and does not execute the upstream patch helper.
 
-This is a tooling milestone, not a completed source validation: the full upstream manifest and patch archive have not yet been downloaded into a local audit workspace and checked with this project-owned validator. Even a successful run will not prove remote Git/LFS availability, patch semantic safety, license compliance, clean compilation or device functionality.
+This is a tooling milestone, not a completed source validation: the full upstream manifest and patch archive have not yet been downloaded into a local audit workspace and checked with this project-owned validator. Even a successful run does not prove availability of every remote Git/LFS object, patch semantic safety, license compliance, clean compilation or device functionality.
 
 See [SOURCE-SNAPSHOT-VERIFICATION.md](SOURCE-SNAPSHOT-VERIFICATION.md) for the exact local invocation and limitations.
 
@@ -173,9 +173,9 @@ The patch index contains 13 distinct project entries and 101 file-state records.
 
 ### Remaining patch review gates
 
-- `system/sepolicy`: seven new compatibility ignore entries. These can affect policy compatibility enforcement and require explicit security review; do not treat build success as proof of policy safety.
-- `vendor/lineage`: 86 locale resource changes replace the Settings backup label reference with the privacy settings title. Verify resource availability, translation behavior and the resulting Settings UI.
-- `hardware/dolby`: the patch contains extensive CRLF-to-LF line-ending churn across a 768-line Kotlin file alongside a small source correction. Review the normalized diff and confirm the intended code change independently.
+- `system/sepolicy`: seven entries are added to a versioned compatibility-ignore file. AOSP documents this as indicating no matching type in an older vendor policy, not as a runtime `allow` rule. Confirm each type and run the compatibility test.
+- `vendor/lineage`: 85 locale overlays plus the default resource (86 files) replace the Settings backup label with the privacy settings title. This is a likely wording regression; validate the resource and UI.
+- `hardware/dolby`: normalized comparison shows only a trailing comma as the semantic delta; the remaining 768-line diff is CRLF-to-LF churn.
 - `build/make`: removes the Android ranging package and vendor tracing descriptor from product package lists. Confirm the target product does not depend on these components.
 - `hardware/interfaces`: introduces an Android 17 FCM 6 compatibility matrix and registration. Validate against the device's VINTF/FCM requirements.
 
@@ -184,6 +184,8 @@ The upstream helper performs revision and file-state preflight, verifies patch c
 The official [LineageOS Phone (2) build guide](https://lineageos.github.io/lineage_wiki/devices/Pong/build/) currently lists branches 22.2, 23.0 and 23.2. Therefore, this LineageOS 24.0 device bring-up remains unofficial even though the platform branch is Android 17. The official guide's modern build requirements also reinforce that free GitHub-hosted runners are not a suitable full-build host.
 
 
-### Device-side commit availability spot-check
+### Device and patch-target commit availability spot-check
 
-After the manifest/overlay comparison, the nine device-specific repository revisions were checked against GitHub's commit API. Eight repositories returned the exact pinned SHA. The `Pong-Development/hardware_dolby` repository endpoint returned GitHub's `Moved Permanently` response with a repository-ID redirect; the available connector could not follow that redirect. This is an unresolved endpoint/availability check, not evidence that the commit is missing. The Dolby revision remains pinned in the manifest and its patch checksum passed CI, but the remote Git commit itself still needs independent fetch verification.
+The redirect-aware CI check resolved all 18 unique GitHub-hosted commits among the nine device-overlay projects and 13 patch targets, including `Pong-Development/hardware_dolby`. It also resolved the three AOSP-hosted patch target commits through Gitiles. The successful check is recorded in [workflow run 49150537998](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49150537998). This verifies 21 selected commit objects, not every one of the 1,245 manifest projects or any Git LFS payload. The validator also checks all 13 patch target revisions against the full manifest.
+
+The detailed static review is in [PATCH-REVIEW.md](PATCH-REVIEW.md).

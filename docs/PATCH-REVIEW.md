@@ -24,7 +24,7 @@ References: [AOSP SELinux policy compatibility](https://source.android.com/docs/
 
 ### 2. `vendor/lineage` — Settings backup label across 86 locales
 
-The patch changes `config_backup_settings_label` from `@string/backup_transport_setting_label` to `@string/privacy_settings_title` in 86 locale overlays and the default resource.
+The patch changes `config_backup_settings_label` from `@string/backup_transport_setting_label` to `@string/privacy_settings_title` in 85 locale overlays and the default resource (86 files total).
 
 The replacement is a valid-looking Settings resource reference, but its displayed meaning changes: a backup entry may now be labelled “Privacy” rather than “Backup”. This may be a build-compatibility workaround, but it is not a semantically equivalent label. The correct replacement should be confirmed against the Android 17 Settings resource catalog and the intended Settings screen. Preserve a translated backup-specific label if the original resource is unavailable.
 

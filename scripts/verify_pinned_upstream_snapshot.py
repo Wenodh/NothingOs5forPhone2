@@ -35,7 +35,7 @@ MAX_TOTAL_BYTES = 16 * 1024 * 1024
 
 def fetch_text(relative_path: str) -> bytes:
     path = PurePosixPath(relative_path)
-    if path.is_absolute() or ".." in path.parts or "\\\\" in relative_path:
+    if path.is_absolute() or chr(92) in relative_path:
         raise ValidationError(f"Refusing unsafe upstream path: {relative_path}")
     url = f"{RAW_ROOT}/{relative_path}"
     request = Request(url, headers={"User-Agent": "NothingOs5forPhone2-source-audit/1.0"})

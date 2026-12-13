@@ -161,3 +161,24 @@ The CI workflow now runs Python syntax compilation and unit tests. It deliberate
 This is a tooling milestone, not a completed source validation: the full upstream manifest and patch archive have not yet been downloaded into a local audit workspace and checked with this project-owned validator. Even a successful run will not prove remote Git/LFS availability, patch semantic safety, license compliance, clean compilation or device functionality.
 
 See [SOURCE-SNAPSHOT-VERIFICATION.md](SOURCE-SNAPSHOT-VERIFICATION.md) for the exact local invocation and limitations.
+
+
+## Pinned snapshot structure and automated checks (2026-12-14)
+
+The source snapshot is now pinned in our verification tooling to upstream device-tree commit `3e84d58862728242c8802d785df6c21eec414ed8`, rather than relying on a moving branch name for CI inputs.
+
+A direct structural inspection of the immutable full manifest found 1,245 project entries with 40-character commit revisions and no duplicate checkout paths. Repository names legitimately repeat at different checkout paths in this manifest; the validator was corrected to permit that pattern and now rejects duplicate checkout paths instead. The nine entries in `pong-a17-known-good.xml` were compared against the full manifest: all nine checkout paths, repository names and commit revisions match.
+
+The patch index contains 13 distinct project entries and 101 file-state records. CI now fetches only the pinned XML manifests, JSON index and listed patch text files into a temporary directory. It checks the actual patch file SHA-256 values against `series.json`, and checks the overlay against the full manifest. The workflow does not clone/sync source repositories, fetch LFS objects, execute the upstream helper, apply patches or download vendor/firmware binaries. Do not claim the patch checksums passed until the new workflow run completes successfully.
+
+### Remaining patch review gates
+
+- `system/sepolicy`: seven new compatibility ignore entries. These can affect policy compatibility enforcement and require explicit security review; do not treat build success as proof of policy safety.
+- `vendor/lineage`: 86 locale resource changes replace the Settings backup label reference with the privacy settings title. Verify resource availability, translation behavior and the resulting Settings UI.
+- `hardware/dolby`: the patch contains extensive CRLF-to-LF line-ending churn across a 768-line Kotlin file alongside a small source correction. Review the normalized diff and confirm the intended code change independently.
+- `build/make`: removes the Android ranging package and vendor tracing descriptor from product package lists. Confirm the target product does not depend on these components.
+- `hardware/interfaces`: introduces an Android 17 FCM 6 compatibility matrix and registration. Validate against the device's VINTF/FCM requirements.
+
+The upstream helper performs revision and file-state preflight, verifies patch checksums, runs `git apply --check` for pending patches before applying any patch, and checks post-apply hashes. This is a useful guard, but the helper has not been executed by this project. A future read-only `--check` must be done in a disposable fully synced checkout after the patch review.
+
+The official [LineageOS Phone (2) build guide](https://lineageos.github.io/lineage_wiki/devices/Pong/build/) currently lists branches 22.2, 23.0 and 23.2. Therefore, this LineageOS 24.0 device bring-up remains unofficial even though the platform branch is Android 17. The official guide's modern build requirements also reinforce that free GitHub-hosted runners are not a suitable full-build host.

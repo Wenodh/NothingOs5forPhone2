@@ -24,11 +24,12 @@
 - [x] Identify the separate Pong-Development Android 17 device/vendor/kernel source repositories.
 - [x] Inspect the Pong-Development setup script and record unsafe/non-reproducible behavior; do not run it as-is.
 - [x] Perform initial static-content review of all 13 patch files and the snapshot helper; no obvious embedded shell execution, network fetch or credential material found in the patch files.
-- [ ] Complete detailed security review of the seven SELinux compatibility ignore entries.
-- [ ] Validate the 86-locale Settings resource change and Dolby patch behavior in a clean checkout.
-- [ ] Verify every pinned Git object and required Git LFS object is fetchable.
-- [x] Independently confirm eight of nine Phone (2)-specific pinned commit SHAs through GitHub's commit API; the Dolby repository endpoint returned a 301 redirect and remains unresolved.
-- [ ] Verify vendor LFS objects, proprietary blob provenance and applicable usage/redistribution terms.
+- [x] Review the seven SELinux entries against AOSP compatibility semantics; keep final type-mapping/compatibility test as a build gate.
+- [x] Statically review the Settings resource change and Dolby patch; record the backup-label wording regression and line-ending-only Dolby churn.
+- [ ] Verify all 1,245 pinned Git objects and required Git LFS payloads; current automated spot-check covers nine device projects and 13 patch targets.
+- [x] Verify 18 exact GitHub commit objects across device and patch targets, following permanent redirects (including Dolby).
+- [ ] Verify the three AOSP Gitiles patch-target commits in the latest workflow run.
+- [ ] Inspect vendor Git LFS pointer metadata and verify LFS payload availability without downloading/redistributing proprietary binaries; audit provenance and terms.
 - [ ] Verify exact stock firmware requirements and safe rollback path.
 - [ ] Verify whether the NothingExtended install package and OTA are currently downloadable, and obtain hashes/signatures.
 - [ ] Obtain maintainer confirmation of NothingExtended canonical source repositories, manifest and build instructions.

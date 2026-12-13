@@ -57,7 +57,7 @@ CI does **not**:
 - download ROM ZIPs, firmware or proprietary vendor binaries;
 - build or flash an operating system.
 
-The pinned snapshot check is intentionally small enough for a GitHub-hosted free runner. Its result validates the metadata and patch archive checksums, not the availability of all remote Git objects.
+The pinned snapshot check is intentionally small enough for a GitHub-hosted free runner. The successful workflow run for commit `e0c80a5d76888ff9760f68091db8de47986a6617` reported: 1,245 manifest projects passed; all nine overlay entries matched; all 13 patch files matched their SHA-256 values; all 101 file-state records passed; and 480,820 bytes of metadata/patch text were fetched. [View the successful workflow](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49149919000). Its result validates the pinned metadata and patch archive checksums, not the availability of all remote Git objects.
 
 ## Current upstream observations
 

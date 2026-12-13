@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Validate a local Android repo manifest snapshot and its patch-series metadata.
+
+This tool is intentionally offline: it never downloads, clones, executes, or applies
+third-party source. Run it against files you have independently obtained.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path, PurePosixPath
+
+SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+class ValidationError(ValueError):
+    pass
+
+
+def read_manifest(path: Path, expected_count: int | None) -> int:
+    try:
+        root = ET.parse(path).getroot()
+    except (ET.ParseError, OSError) as exc:
+        raise ValidationError(f"Cannot parse manifest {path}: {exc}") from exc
+    if root.tag != "manifest":
+        raise ValidationError(f"{path}: root element must be <manifest>")
+
+    projects = root.findall("project")
+    names: set[str] = set()
+    paths: set[str] = set()
+    for index, project in enumerate(projects, start=1):
+        name = project.get("name")
+        revision = project.get("revision")
+        project_path = project.get("path") or name
+        if not name or not revision or not project_path:
+            raise ValidationError(f"{path}: project #{index} needs name and revision")
+        if not SHA1_RE.fullmatch(revision):
+            raise ValidationError(
+                f"{path}: {name} revision is not a pinned 40-character commit SHA: {revision}"
+            )
+        normalized = PurePosixPath(project_path)
+        if normalized.is_absolute() or ".." in normalized.parts:
+            raise ValidationError(f"{path}: unsafe project path: {project_path}")
+        if name in names:
+            raise ValidationError(f"{path}: duplicate project name: {name}")
+        if project_path in paths:
+            raise ValidationError(f"{path}: duplicate project path: {project_path}")
+        names.add(name)
+        paths.add(project_path)
+
+    if expected_count is not None and len(projects) != expected_count:
+        raise ValidationError(
+            f"{path}: expected {expected_count} projects, found {len(projects)}"
+        )
+    return len(projects)
+
+
+def safe_relative_path(value: object, label: str) -> PurePosixPath:
+    if not isinstance(value, str) or not value:
+        raise ValidationError(f"{label}: expected a non-empty relative path")
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts or str(path) in ("", "."):
+        raise ValidationError(f"{label}: unsafe relative path: {value}")
+    return path
+
+
+def read_patch_series(series_path: Path, patch_dir: Path,
+                      expected_patches: int | None) -> tuple[int, int]:
+    try:
+        entries = json.loads(series_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValidationError(f"Cannot read patch series {series_path}: {exc}") from exc
+    if not isinstance(entries, list):
+        raise ValidationError(f"{series_path}: top-level JSON value must be an array")
+
+    projects: set[str] = set()
+    patch_names: set[str] = set()
+    file_count = 0
+    for index, entry in enumerate(entries, start=1):
+        label = f"{series_path}: entry #{index}"
+        if not isinstance(entry, dict):
+            raise ValidationError(f"{label}: expected an object")
+        project = entry.get("project")
+        revision = entry.get("revision")
+        patch_name = entry.get("patch")
+        expected_hash = entry.get("sha256")
+        if not isinstance(project, str) or not project:
+            raise ValidationError(f"{label}: missing project")
+        if project in projects:
+            raise ValidationError(f"{label}: duplicate project: {project}")
+        projects.add(project)
+        if not isinstance(revision, str) or not SHA1_RE.fullmatch(revision):
+            raise ValidationError(f"{label}: revision must be a 40-character commit SHA")
+        if not isinstance(patch_name, str) or Path(patch_name).name != patch_name:
+            raise ValidationError(f"{label}: patch must be a plain filename")
+        if patch_name in patch_names:
+            raise ValidationError(f"{label}: duplicate patch filename: {patch_name}")
+        patch_names.add(patch_name)
+        if not isinstance(expected_hash, str) or not SHA256_RE.fullmatch(expected_hash):
+            raise ValidationError(f"{label}: sha256 must be 64 lowercase hex characters")
+
+        patch_path = patch_dir / patch_name
+        if not patch_path.is_file():
+            raise ValidationError(f"{label}: patch file does not exist: {patch_path}")
+        actual_hash = hashlib.sha256(patch_path.read_bytes()).hexdigest()
+        if actual_hash != expected_hash:
+            raise ValidationError(f"{label}: SHA-256 mismatch for {patch_name}")
+
+        files = entry.get("files")
+        if not isinstance(files, list) or not files:
+            raise ValidationError(f"{label}: files must be a non-empty array")
+        seen_files: set[str] = set()
+        for file_entry in files:
+            if not isinstance(file_entry, dict):
+                raise ValidationError(f"{label}: file state must be an object")
+            rel = safe_relative_path(file_entry.get("path"), label)
+            if str(rel) in seen_files:
+                raise ValidationError(f"{label}: duplicate file path: {rel}")
+            seen_files.add(str(rel))
+            for state in ("before", "after"):
+                digest = file_entry.get(state)
+                if digest is not None and (
+                    not isinstance(digest, str) or not SHA256_RE.fullmatch(digest)
+                ):
+                    raise ValidationError(f"{label}: {state} must be null or SHA-256")
+            if file_entry.get("before") == file_entry.get("after"):
+                raise ValidationError(f"{label}: before/after hashes must differ")
+        file_count += len(files)
+
+    if expected_patches is not None and len(entries) != expected_patches:
+        raise ValidationError(
+            f"{series_path}: expected {expected_patches} patches, found {len(entries)}"
+        )
+    return len(entries), file_count
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, help="full resolved repo manifest XML")
+    parser.add_argument("--expected-projects", type=int)
+    parser.add_argument("--overlay", type=Path, help="optional pinned device overlay XML")
+    parser.add_argument("--series", type=Path, help="optional patches/series.json")
+    parser.add_argument("--patch-dir", type=Path, help="directory containing patch files")
+    parser.add_argument("--expected-patches", type=int)
+    args = parser.parse_args()
+
+    try:
+        if args.manifest:
+            count = read_manifest(args.manifest, args.expected_projects)
+            print(f"PASS manifest: {count} projects with unique paths and pinned revisions")
+        elif args.expected_projects is not None:
+            raise ValidationError("--expected-projects requires --manifest")
+
+        if args.overlay:
+            count = read_manifest(args.overlay, None)
+            print(f"PASS overlay: {count} projects with pinned revisions")
+        if args.series or args.patch_dir or args.expected_patches is not None:
+            if not args.series or not args.patch_dir:
+                raise ValidationError("--series and --patch-dir must be supplied together")
+            patches, files = read_patch_series(args.series, args.patch_dir, args.expected_patches)
+            print(f"PASS patch series: {patches} patches, {files} file-state records; SHA-256 verified")
+        if not any((args.manifest, args.overlay, args.series)):
+            raise ValidationError("provide --manifest, --overlay, and/or --series")
+    except ValidationError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

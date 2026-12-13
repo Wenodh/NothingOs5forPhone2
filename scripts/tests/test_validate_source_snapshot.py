@@ -11,6 +11,7 @@ from validate_source_snapshot import (
     read_manifest,
     read_patch_series,
     validate_overlay_subset,
+    validate_patch_series_manifest,
 )
 
 
@@ -75,6 +76,24 @@ class SourceSnapshotValidationTests(unittest.TestCase):
         )
         with self.assertRaises(ValidationError):
             validate_overlay_subset(full, overlay)
+
+
+    def test_patch_revisions_must_match_manifest(self):
+        manifest = self.root / "manifest.xml"
+        manifest.write_text(
+            '<manifest><project name="LineageOS/android_build" path="build/make" revision="' + "a" * 40 + '"/></manifest>',
+            encoding="utf-8",
+        )
+        series = self.root / "series.json"
+        series.write_text(json.dumps([{
+            "project": "build/make",
+            "revision": "b" * 40,
+            "patch": "change.patch",
+            "sha256": "c" * 64,
+            "files": [{"path": "a.txt", "before": None, "after": "d" * 64}],
+        }]), encoding="utf-8")
+        with self.assertRaises(ValidationError):
+            validate_patch_series_manifest(series, manifest)
 
     def test_patch_series_verifies_checksum_and_file_hashes(self):
         patch_dir = self.root / "patches"

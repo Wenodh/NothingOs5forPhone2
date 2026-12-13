@@ -158,7 +158,7 @@ The project now contains `scripts/validate_source_snapshot.py`, a standard-libra
 
 The CI workflow now runs Python syntax compilation and unit tests. It deliberately does not fetch or sync the 1,245-project Android source tree and does not execute the upstream patch helper.
 
-This is a tooling milestone, not a completed source validation: the full upstream manifest and patch archive have not yet been downloaded into a local audit workspace and checked with this project-owned validator. Even a successful run does not prove availability of every remote Git/LFS object, patch semantic safety, license compliance, clean compilation or device functionality.
+The pinned full manifest and patch archive have now been downloaded into temporary CI workspaces and validated: 1,245 project entries, nine overlay entries, 13 patch checksums, 101 file-state records and 13 patch target revisions. A separate disposable preflight verified and applied all 13 patches against the exact 101 changed base files, then matched every after hash. This is not a full Android source sync/build and does not prove availability of all 1,245 Git objects, LFS payload integrity, license compliance, compilation or device functionality.
 
 See [SOURCE-SNAPSHOT-VERIFICATION.md](SOURCE-SNAPSHOT-VERIFICATION.md) for the exact local invocation and limitations.
 
@@ -169,7 +169,7 @@ The source snapshot is now pinned in our verification tooling to upstream device
 
 A direct structural inspection of the immutable full manifest found 1,245 project entries with 40-character commit revisions and no duplicate checkout paths. Repository names legitimately repeat at different checkout paths in this manifest; the validator was corrected to permit that pattern and now rejects duplicate checkout paths instead. The nine entries in `pong-a17-known-good.xml` were compared against the full manifest: all nine checkout paths, repository names and commit revisions match.
 
-The patch index contains 13 distinct project entries and 101 file-state records. CI now fetches only the pinned XML manifests, JSON index and listed patch text files into a temporary directory. It checks the actual patch file SHA-256 values against `series.json`, and checks the overlay against the full manifest. The workflow does not clone/sync source repositories, fetch LFS objects, execute the upstream helper, apply patches or download vendor/firmware binaries. The pinned-upstream workflow completed successfully for commit `e0c80a5d76888ff9760f68091db8de47986a6617`: all 13 patch SHA-256 values matched, all 101 file-state records passed, the 1,245-project manifest and nine-project overlay validated, and only 480,820 bytes of metadata/patch text were downloaded. [Workflow log](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49149919000).
+The patch index contains 13 distinct project entries and 101 file-state records. CI now fetches only the pinned XML manifests, JSON index and listed patch text files into a temporary directory. It checks the actual patch file SHA-256 values against `series.json`, and checks the overlay against the full manifest. The workflow does not clone/sync full source repositories, fetch LFS payloads, execute the upstream helper, apply patches to a complete Android checkout or download vendor/firmware binaries. A separate step applies patches only to disposable snapshots containing the changed files. The pinned-upstream metadata check verified all 13 patch SHA-256 values, all 101 file-state records, the 1,245-project manifest and nine-project overlay. The patch preflight fetched 446,240 bytes of base source files and verified all before/after hashes. [Latest full validation workflow](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49151329762).
 
 ### Remaining patch review gates
 
@@ -179,7 +179,7 @@ The patch index contains 13 distinct project entries and 101 file-state records.
 - `build/make`: removes the Android ranging package and vendor tracing descriptor from product package lists. Confirm the target product does not depend on these components.
 - `hardware/interfaces`: introduces an Android 17 FCM 6 compatibility matrix and registration. Validate against the device's VINTF/FCM requirements.
 
-The upstream helper performs revision and file-state preflight, verifies patch checksums, runs `git apply --check` for pending patches before applying any patch, and checks post-apply hashes. This is a useful guard, but the helper has not been executed by this project. A future read-only `--check` must be done in a disposable fully synced checkout after the patch review.
+The upstream helper performs revision and file-state preflight, verifies patch checksums, runs `git apply --check` for pending patches before applying any patch, and checks post-apply hashes. This project did not execute that helper; instead, its own preflight independently fetched the 101 changed base files at pinned commits, verified before hashes, applied the patch files in isolated temporary directories, and verified all after hashes. A full source checkout and Android build remain separate gates.
 
 The official [LineageOS Phone (2) build guide](https://lineageos.github.io/lineage_wiki/devices/Pong/build/) currently lists branches 22.2, 23.0 and 23.2. Therefore, this LineageOS 24.0 device bring-up remains unofficial even though the platform branch is Android 17. The official guide's modern build requirements also reinforce that free GitHub-hosted runners are not a suitable full-build host.
 
@@ -188,4 +188,4 @@ The official [LineageOS Phone (2) build guide](https://lineageos.github.io/linea
 
 The redirect-aware CI check resolved all 18 unique GitHub-hosted commits among the nine device-overlay projects and 13 patch targets, including `Pong-Development/hardware_dolby`. It also resolved the three AOSP-hosted patch target commits through Gitiles. The successful check is recorded in [workflow run 49150537998](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49150537998). This verifies 21 selected commit objects, not every one of the 1,245 manifest projects or any Git LFS payload. The validator also checks all 13 patch target revisions against the full manifest.
 
-The detailed static review is in [PATCH-REVIEW.md](PATCH-REVIEW.md).
+The detailed static review and disposable preflight result are in [PATCH-REVIEW.md](PATCH-REVIEW.md). See also the [resolved manifest structure audit](MANIFEST-STRUCTURE-AUDIT.md) and [vendor Git LFS audit](VENDOR-LFS-AUDIT.md).

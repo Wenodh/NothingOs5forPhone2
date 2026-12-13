@@ -4,7 +4,7 @@
 - [x] Create public GitHub repository.
 - [x] Add project scope, architecture, build constraints and compatibility checklist.
 - [x] Add lightweight CI validation.
-- [x] Confirm the documentation validation workflow passes.
+- [x] Confirm documentation and project validation workflow passes.
 
 ## Milestone 1 — Upstream and source verification (in progress)
 - [x] Identify the NothingExtended Phone (2) / pong first-party project page.
@@ -12,18 +12,21 @@
 - [x] Compare first-party download-page state with secondary reporting of R1.0.1.
 - [x] Identify Nothing's public Phone (2) kernel/device-tree repository and inspect its license and release notes.
 - [x] Identify the Android 17 / LineageOS 24.0 Phone (2) community bring-up.
-- [x] Find its full resolved 1,245-project manifest snapshot and nine-project pinned device overlay.
-- [x] Record the 13-project / 101-file patch bundle and its checksum-based apply helper.
+- [x] Pin the audited community source snapshot to immutable commit `3e84d58862728242c8802d785df6c21eec414ed8`.
+- [x] Inspect the full manifest structure: 1,245 project entries, pinned 40-character revisions and unique checkout paths.
+- [x] Compare all nine device-overlay entries against the full manifest by checkout path, repository name and revision.
+- [x] Identify the 13-project / 101-file patch bundle and its checksum-aware apply helper.
+- [x] Fix validator behavior to permit repeated repository names at distinct checkout paths, as valid repo manifests allow.
+- [x] Add tests for repeated project names, duplicate paths, overlay revision mismatch and patch path traversal.
+- [x] Add a pinned-upstream CI verifier that downloads only manifest/JSON/patch text into a temporary directory; no repo sync or script execution.
+- [ ] Confirm the new pinned-upstream CI run passes all 13 patch SHA-256 checks.
 - [x] Confirm the Android 17 / LineageOS 24.0 device tree is explicitly unofficial and not listed in the official Phone (2) supported build branches.
 - [x] Identify the separate Pong-Development Android 17 device/vendor/kernel source repositories.
 - [x] Inspect the Pong-Development setup script and record unsafe/non-reproducible behavior; do not run it as-is.
-- [x] Add an offline source-manifest and patch-metadata validator with unit tests.
-- [x] Extend lightweight CI to compile and test the validator without syncing Android source.
-- [x] Document safe local snapshot verification inputs, commands and limitations.
-- [ ] Run the validator against the complete upstream 1,245-project manifest and actual patch bundle in a local audit workspace.
-- [ ] Independently reproduce the LineageOS 24.0 full snapshot with a clean sync/build.
-- [x] Perform an initial static-content review of all 13 patch files and the snapshot helper; no obvious embedded shell/network execution or credential material found.
-- [ ] Validate the patch series in a clean source checkout; manually review SELinux additions, 86-locale resource changes and Dolby line-ending churn.
+- [x] Perform initial static-content review of all 13 patch files and the snapshot helper; no obvious embedded shell execution, network fetch or credential material found in the patch files.
+- [ ] Complete detailed security review of the seven SELinux compatibility ignore entries.
+- [ ] Validate the 86-locale Settings resource change and Dolby patch behavior in a clean checkout.
+- [ ] Verify every pinned Git object and required Git LFS object is fetchable.
 - [ ] Verify vendor LFS objects, proprietary blob provenance and applicable usage/redistribution terms.
 - [ ] Verify exact stock firmware requirements and safe rollback path.
 - [ ] Verify whether the NothingExtended install package and OTA are currently downloadable, and obtain hashes/signatures.
@@ -39,13 +42,14 @@
 - [ ] Document the build environment and reviewed build commands.
 - [ ] Reproduce a clean baseline build using verified free compute and retain build logs/provenance.
 
-## Milestone 3 — Project changes
-- [ ] Create subsystem-specific patches.
-- [ ] Validate each change independently.
-- [ ] Maintain upstream attribution and third-party notices.
-- [ ] Do not redistribute proprietary components without permission.
+## Milestone 3 — Nothing OS experience and integration
+- [ ] Establish a lawful source/porting path for genuine Nothing OS 5.0 system components.
+- [ ] Identify compatible Nothing-specific apps, services, launcher, fonts, wallpapers and UI resources.
+- [ ] Implement only source-backed and legally redistributable integrations.
+- [ ] Clearly distinguish genuine Nothing components from recreated visual/behavioral equivalents.
+- [ ] Validate each integration without degrading Phone (2) hardware support.
 
-## Milestone 4 — Device validation
+## Milestone 4 — Physical device validation
 - [ ] Boot and setup tests on physical Phone (2).
 - [ ] Test calls, SMS, data, VoLTE and Wi-Fi Calling on relevant Indian carriers.
 - [ ] Test NFC and UPI/banking apps; document Play Integrity behavior without bypass promises.
@@ -55,10 +59,12 @@
 
 ## Milestone 5 — Release
 - [ ] Reproducible build provenance.
+- [ ] Security and compatibility review.
 - [ ] Integrity checksums and release notes.
-- [ ] Verified installation and rollback instructions.
+- [ ] Verified installation and rollback documentation.
+- [ ] Final physical-device validation.
 - [ ] Clearly identify experimental versus stable status.
 
 ## Constraints
 
-The project aims to remain free to operate. GitHub Actions is used only for lightweight validation until a genuinely free, adequate full-build environment is verified. No paid compute or usage-billed service should be added.
+The project aims to remain free to operate. GitHub Actions is used only for lightweight validation and small metadata downloads; it is not used for a full Android source sync/build. No paid compute, paid APIs, paid storage or usage-billed services should be introduced.

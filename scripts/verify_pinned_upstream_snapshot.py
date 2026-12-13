@@ -116,7 +116,7 @@ def main() -> int:
             print(f"PASS patch bundle: {patch_count} patches; {file_count} file-state records; all SHA-256 values match")
             print("PASS patch targets: all patch revisions match the full manifest")
             print(f"PASS download scope: {total_bytes} bytes of metadata and patch text only")
-            print("LIMITATION: no Git object/LFS fetch, patch application, source build, license grant, or device test was performed.")
+            print("LIMITATION: no full Git sync/LFS fetch or patch application to a complete source checkout; disposable changed-file patch preflight is a separate CI step. No source build, license grant, or device test was performed.")
     except (ValidationError, OSError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

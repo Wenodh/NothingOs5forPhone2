@@ -150,3 +150,14 @@ The checksum-aware apply helper uses Python and git subprocess calls without she
 ### Decision update
 
 This is currently the strongest source-based Android 17 candidate found for Phone (2). It can support a LineageOS 24.0 community ROM bring-up if its full snapshot is independently reproduced. It does not provide the Nothing OS 5.0 system layer, NothingExtended source, or rights to redistribute proprietary vendor files. The target must remain described accurately as a LineageOS-based Android 17 community ROM unless a lawful Nothing OS 5.0 source/port path is separately established.
+
+
+## Independent verification tooling added to the project
+
+The project now contains `scripts/validate_source_snapshot.py`, a standard-library-only offline validator, plus unit tests under `scripts/tests/`. It accepts a local full manifest, optional device overlay, patch-series JSON and patch directory. It validates pinned SHA syntax, duplicate project identities/paths, safe relative paths, patch-series structure, patch SHA-256 and before/after file-state hash metadata.
+
+The CI workflow now runs Python syntax compilation and unit tests. It deliberately does not fetch or sync the 1,245-project Android source tree and does not execute the upstream patch helper.
+
+This is a tooling milestone, not a completed source validation: the full upstream manifest and patch archive have not yet been downloaded into a local audit workspace and checked with this project-owned validator. Even a successful run will not prove remote Git/LFS availability, patch semantic safety, license compliance, clean compilation or device functionality.
+
+See [SOURCE-SNAPSHOT-VERIFICATION.md](SOURCE-SNAPSHOT-VERIFICATION.md) for the exact local invocation and limitations.

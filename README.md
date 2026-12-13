@@ -47,9 +47,12 @@ See [the Android 17 source audit](docs/ANDROID-17-SOURCE-AUDIT.md), [source snap
 The repository contains:
 - `scripts/validate_source_snapshot.py`: offline standard-library validator for local manifest, overlay, patch-series and SHA-256 metadata.
 - `scripts/verify_pinned_upstream_snapshot.py`: bounded download of XML/JSON/patch text from one immutable upstream commit, followed by offline validation.
+- `scripts/verify_pinned_patch_preflight.py`: fetches only the 101 changed base files, verifies their hashes, and applies patches only to disposable temporary snapshots before checking all resulting hashes.
+- `scripts/verify_pinned_git_objects.py`: checks the selected device and patch-target commit objects across GitHub and AOSP Gitiles.
+- `scripts/verify_vendor_lfs_metadata.py`: checks six pinned LFS object records and LFS batch availability without downloading their payloads.
 - `scripts/tests/`: unit tests for manifest, overlay and patch validation.
 
-GitHub Actions runs syntax checks, unit tests and the pinned metadata check. It does not clone/sync Android repositories, fetch Git LFS objects, execute upstream scripts, apply patches, download ROM/firmware/vendor binaries or build Android. A successful metadata check is not proof that all Git objects are fetchable, that patches compile, or that a ROM boots.
+GitHub Actions runs syntax checks, unit tests, metadata verification, selected commit checks, LFS metadata checks and disposable patch preflight. It does not sync/clone all 1,245 Android repositories, fetch Git LFS payloads, execute upstream setup scripts, apply patches to a full Android source checkout, download ROM/firmware/vendor binaries or build Android. A successful patch preflight validates only the changed-file snapshots and their hashes; it is not a full build or device test.
 
 ## Open-source device components
 

@@ -40,6 +40,12 @@ This would be a LineageOS-based Android 17 community ROM—not Nothing OS 5.0. I
 
 See [the Android 17 source audit](docs/ANDROID-17-SOURCE-AUDIT.md) for exact manifest/repository revisions, licensing caveats, build requirements and remaining blockers.
 
+## Source snapshot verification tooling
+
+An offline Python validator and unit tests now provide a first verification layer for locally obtained manifests and patch metadata. The tool checks pinned project revisions, duplicate project paths/names, patch-series structure, patch SHA-256 values and safe file-state paths. It does not sync source, apply patches, establish license rights, prove remote object availability, or demonstrate a successful build.
+
+See [Source snapshot verification](docs/SOURCE-SNAPSHOT-VERIFICATION.md) for inputs and usage. CI runs the validator's syntax checks and unit tests only; it does not download or build Android source.
+
 ## Open-source device components
 
 Nothing's official GitHub organization publishes `android_kernel_msm-5.10_nothing_sm8475`, described as Phone (2) kernel source and device tree. Its COPYING file identifies GPL-2.0 WITH Linux-syscall-note. Its visible release notes describe the Phone (2) OS 2.0.1 through 2.0.4 source drops; this is useful but older device-source material, not a complete Android 17 / Nothing OS 5.0 source tree or proprietary vendor package.

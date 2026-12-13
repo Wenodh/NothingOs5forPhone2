@@ -17,6 +17,10 @@
 - [x] Confirm the Android 17 / LineageOS 24.0 device tree is explicitly unofficial and not listed in the official Phone (2) supported build branches.
 - [x] Identify the separate Pong-Development Android 17 device/vendor/kernel source repositories.
 - [x] Inspect the Pong-Development setup script and record unsafe/non-reproducible behavior; do not run it as-is.
+- [x] Add an offline source-manifest and patch-metadata validator with unit tests.
+- [x] Extend lightweight CI to compile and test the validator without syncing Android source.
+- [x] Document safe local snapshot verification inputs, commands and limitations.
+- [ ] Run the validator against the complete upstream 1,245-project manifest and actual patch bundle in a local audit workspace.
 - [ ] Independently reproduce the LineageOS 24.0 full snapshot with a clean sync/build.
 - [x] Perform an initial static-content review of all 13 patch files and the snapshot helper; no obvious embedded shell/network execution or credential material found.
 - [ ] Validate the patch series in a clean source checkout; manually review SELinux additions, 86-locale resource changes and Dolby line-ending churn.

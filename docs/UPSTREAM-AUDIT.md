@@ -3,53 +3,78 @@
 **Audit date:** 2026-12-13  
 **Target:** Nothing Phone (2), codename `pong`
 
-## Official support position
+## 1. First-party NothingExtended page
 
-Nothing's official Nothing OS 5.0 rollout page explicitly excludes Phone (2), which has reached the end of major software support. Nothing OS 5.0 is Android 17. This project is therefore an independent community effort, not an official update.
+Project page: https://nothingextended.vericen.me/download/pong/  
+Support/community: https://t.me/nothingextended
 
-Official reference: https://my.nothing.tech/nothing-os
-
-## Community candidate
-
-Public reporting identifies **NothingExtended R1.0.1** as an unofficial Nothing OS 5.0 / Android 17 port for Phone (2). The reported construction is:
-
-- System: Nothing OS 5.0 C5.0 from Phone (3), Android 17.
-- Device-side base: Phone (2) Nothing OS 4.1 vendor, kernel and firmware.
+The first-party page identifies:
+- Device: Phone (2), `pong`.
+- System: Nothing OS 5.0 / Android 17.
+- Vendor and kernel: Nothing OS 4.1, build family B4.1.
 - Root integration: KernelSU Next.
-- Installation/update: fastboot-based initial installation; an OTA path is reported for existing NothingExtended installations.
+
+**Critical availability discrepancy:** as checked on 13 December 2026, the first-party page displays a dash for latest build and security patch, a dash for the install package, and explicitly says the install package is "Not public yet". It displays an OTA zip link for existing installations, but we have not verified that the file is accessible, current, signed or accompanied by a checksum. The page's changelog section is also blank.
+
+A secondary article reports NothingExtended R1.0.1 released 18 October 2026, with a September 2026 security patch, based on Phone (3) Nothing OS 5.0 C5.0 and Phone (2) Nothing OS 4.1 vendor/kernel/firmware. A 4PDA thread also describes R1.0 and its reported bases. These are useful leads, but they do not override the current first-party page's missing install artifact and are not sufficient to verify a reproducible build.
 
 References:
-- https://nothingtec.com/en/nothing-os-5-0-nothing-phone-2-nothingextended/
-- https://4pda.to/forum/index.php?showtopic=1074202
-- https://t.me/s/NothingPhone2Updates
+- First-party project page: https://nothingextended.vericen.me/download/pong/
+- Secondary report: https://nothingtec.com/en/nothing-os-5-0-nothing-phone-2-nothingextended/
+- Community thread: https://4pda.to/forum/index.php?showtopic=1074202&st=940
 
-These are secondary/community sources. The project has **not** independently verified the developer's canonical source repository, signed artifacts, license, complete changelog, exact installation package or reproducibility. Do not treat this audit as an installation guide.
+## 2. Source availability and licensing
 
-## Reported caveats — require independent verification
+No canonical NothingExtended Git source repository, Android manifest, device-tree repository, vendor repository, complete build instructions or explicit project license was discoverable from the first-party download page and linked support page during this audit. This is **not proof that no source exists**; it means we must ask the maintainer and verify before adopting it.
 
-- Play Integrity/device integrity checks reportedly fail with an unlocked bootloader; this may affect banking, payment, wallet and other integrity-sensitive apps.
-- VoLTE and Wi-Fi Calling are not verified across all carriers.
-- A proximity sensor issue during calls has been reported on some units.
-- Phone (3)-specific hardware features such as Glyph Matrix and Flip to Record are not available on Phone (2).
-- Essential Space / Essential Recorder availability may be limited by Phone (2)'s hardware and lack of an Essential Key.
-- An NFC activation/payment issue was reported in an earlier release; later reporting says it was fixed. Verify on the exact current release and device.
-- Bootloader unlock / critical partition handling and rollback procedures are high-risk. Follow only the current maintainer's exact, verified instructions; do not improvise fastboot commands.
-- Community reports indicate returning to stock can be difficult when firmware packages do not match. A verified rollback path is a prerequisite before any installation recommendation.
+Nothing's official GitHub organization publishes:
+https://github.com/NothingOSS/android_kernel_msm-5.10_nothing_sm8475
 
-## Decision
+Repository description: Phone (2) kernel source and device tree. The checked `COPYING` file identifies GPL-2.0 WITH Linux-syscall-note. Its README/release notes document Phone (2) source releases for Nothing OS 2.0.1 through 2.0.4. This is a useful official device-source component, but not a complete Android 17 / Nothing OS 5.0 tree, does not itself provide all proprietary vendor blobs, and does not establish the source used by NothingExtended.
 
-**Status: candidate for evaluation only — not adopted as a build source.**
+The repository's GitHub metadata reports a generic "Other / NOASSERTION" repository license field, while the kernel COPYING file contains the Linux kernel's GPL-2.0 WITH Linux-syscall-note terms. Treat individual files and components according to their own license notices; do not infer a blanket license for the whole ROM or vendor material.
 
-Before choosing a development strategy, obtain and verify:
-1. The maintainer's canonical project page and download host.
-2. Complete changelog for the latest release and its exact build identifiers.
-3. Source repositories for device tree, kernel, vendor configuration and build manifests, with licenses.
-4. Artifact checksums/signing and provenance.
-5. Exact required stock firmware/vendor version and installation/rollback instructions.
-6. Independent user testing for India-specific UPI/banking apps, NFC, calls, VoLTE, Wi-Fi Calling, camera, Glyph, sensors and battery.
+## 3. Technical model reported by upstream
 
-If the ROM is binary-only or its source/licensing cannot be verified, use it only as a research/reference artifact. Do not mirror or redistribute its package. Any project-owned source fork must be based on legally usable sources and must not include proprietary Nothing firmware or blobs without permission.
+The first-party page says the install package writes:
+- NothingExtended system partitions and a boot image with root.
+- Phone (2) stock vendor-side partitions from its Nothing OS 4.1 base.
+- Firmware from the same base, including bootloader, modem, TrustZone and other partitions.
 
-## Project scope clarification
+The page states that initial installation requires bootloader and critical-partition unlocking and that the process wipes data. It warns not to relock the bootloader while NothingExtended is installed. The page also describes a return-to-stock path using full official Nothing OS 4.1 firmware, but this has not been independently tested by this project.
 
-The goal is not merely to rename or repackage a third-party ROM. The goal remains a maintainable Phone (2) experience with Nothing OS 5.0 features, device functionality, documented provenance and safe recovery. The free-only cloud infrastructure constraint remains unchanged.
+**We do not publish or endorse flashing commands.** These upstream details are recorded to understand the risk and required recovery planning, not as installation instructions.
+
+## 4. Reported limitations — verify independently
+
+The first-party page currently lists:
+- Phone (3)-specific features such as Glyph Matrix and Flip to Record disabled.
+- Essential Space and Essential Recorder removed because Phone (2) lacks the Essential Key.
+- Play Integrity device-level checks fail with an unlocked bootloader.
+- VoLTE and Wi-Fi Calling not verified on every carrier.
+- Proximity sensor may fail to turn the screen off during calls on some units.
+
+A secondary report says an earlier NFC activation issue was fixed in R1.0.1. This needs independent testing; do not assume all NFC payment flows work.
+
+For an India-based daily driver, required tests include UPI/banking apps, NFC payments, carrier-specific VoLTE/Wi-Fi Calling, camera, Glyph, sensors, encryption, battery and OTA/rollback behavior.
+
+## 5. Decision
+
+**Status: reference candidate only — not adopted as a source/build baseline.**
+
+Before adoption, obtain from the maintainer:
+1. Current install package and OTA artifact URLs, exact build IDs, SHA-256 hashes and signing/provenance information.
+2. Complete changelog and security patch level for the currently available build.
+3. Canonical Git repositories for system modifications, device tree, kernel changes and build manifests.
+4. Build instructions, pinned revisions and a successful clean-build record.
+5. License/redistribution terms for every source and binary component.
+6. Exact required vendor/firmware base and a verified recovery/rollback procedure.
+
+If NothingExtended is binary-only, we may study it as a reference but must not mirror or redistribute it. A source-based project would need a lawful, complete AOSP/community ROM baseline, Phone (2) device integration and separately licensed Nothing applications/resources. The official Phone (2) kernel source alone is not enough.
+
+## 6. Project constraints
+
+- Free-only infrastructure; no paid compute, APIs, storage or usage-billed services.
+- GitHub Actions remains for lightweight CI only.
+- No proprietary firmware, vendor blobs or third-party ROM packages in this repository unless redistribution is explicitly permitted.
+- No flashable release until source/artifact provenance, device tests, checksums, installation and rollback procedures are verified.

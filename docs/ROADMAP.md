@@ -18,7 +18,8 @@
 - [x] Identify the separate Pong-Development Android 17 device/vendor/kernel source repositories.
 - [x] Inspect the Pong-Development setup script and record unsafe/non-reproducible behavior; do not run it as-is.
 - [ ] Independently reproduce the LineageOS 24.0 full snapshot with a clean sync/build.
-- [ ] Inspect all 13 patch files and the snapshot helper before applying them.
+- [x] Perform an initial static-content review of all 13 patch files and the snapshot helper; no obvious embedded shell/network execution or credential material found.
+- [ ] Validate the patch series in a clean source checkout; manually review SELinux additions, 86-locale resource changes and Dolby line-ending churn.
 - [ ] Verify vendor LFS objects, proprietary blob provenance and applicable usage/redistribution terms.
 - [ ] Verify exact stock firmware requirements and safe rollback path.
 - [ ] Verify whether the NothingExtended install package and OTA are currently downloadable, and obtain hashes/signatures.

@@ -22,7 +22,8 @@ class ValidationError(ValueError):
     pass
 
 
-def read_manifest(path: Path, expected_count: int | None) -> int:
+def read_project_records(path: Path) -> dict[str, tuple[str, str]]:
+    """Return checkout path -> (repository name, pinned revision)."""
     try:
         root = ET.parse(path).getroot()
     except (ET.ParseError, OSError) as exc:
@@ -30,10 +31,8 @@ def read_manifest(path: Path, expected_count: int | None) -> int:
     if root.tag != "manifest":
         raise ValidationError(f"{path}: root element must be <manifest>")
 
-    projects = root.findall("project")
-    names: set[str] = set()
-    paths: set[str] = set()
-    for index, project in enumerate(projects, start=1):
+    records: dict[str, tuple[str, str]] = {}
+    for index, project in enumerate(root.findall("project"), start=1):
         name = project.get("name")
         revision = project.get("revision")
         project_path = project.get("path") or name
@@ -44,27 +43,55 @@ def read_manifest(path: Path, expected_count: int | None) -> int:
                 f"{path}: {name} revision is not a pinned 40-character commit SHA: {revision}"
             )
         normalized = PurePosixPath(project_path)
-        if normalized.is_absolute() or ".." in normalized.parts:
+        if (
+            normalized.is_absolute()
+            or ".." in normalized.parts
+            or "\\\\" in project_path
+            or ":" in normalized.parts[0]
+        ):
             raise ValidationError(f"{path}: unsafe project path: {project_path}")
-        if name in names:
-            raise ValidationError(f"{path}: duplicate project name: {name}")
-        if project_path in paths:
-            raise ValidationError(f"{path}: duplicate project path: {project_path}")
-        names.add(name)
-        paths.add(project_path)
+        if project_path in records:
+            raise ValidationError(f"{path}: duplicate project checkout path: {project_path}")
+        records[project_path] = (name, revision)
+    return records
 
-    if expected_count is not None and len(projects) != expected_count:
+
+def read_manifest(path: Path, expected_count: int | None) -> int:
+    records = read_project_records(path)
+    if expected_count is not None and len(records) != expected_count:
         raise ValidationError(
-            f"{path}: expected {expected_count} projects, found {len(projects)}"
+            f"{path}: expected {expected_count} projects, found {len(records)}"
         )
-    return len(projects)
+    return len(records)
+
+
+def validate_overlay_subset(manifest_path: Path, overlay_path: Path) -> int:
+    full = read_project_records(manifest_path)
+    overlay = read_project_records(overlay_path)
+    for checkout_path, (name, revision) in overlay.items():
+        if checkout_path not in full:
+            raise ValidationError(
+                f"{overlay_path}: overlay path is absent from full manifest: {checkout_path}"
+            )
+        if full[checkout_path] != (name, revision):
+            raise ValidationError(
+                f"{overlay_path}: name/revision mismatch for {checkout_path}; "
+                f"overlay={(name, revision)}, full={full[checkout_path]}"
+            )
+    return len(overlay)
 
 
 def safe_relative_path(value: object, label: str) -> PurePosixPath:
     if not isinstance(value, str) or not value:
         raise ValidationError(f"{label}: expected a non-empty relative path")
     path = PurePosixPath(value)
-    if path.is_absolute() or ".." in path.parts or str(path) in ("", "."):
+    if (
+        path.is_absolute()
+        or ".." in path.parts
+        or str(path) in ("", ".")
+        or "\\\\" in value
+        or ":" in path.parts[0]
+    ):
         raise ValidationError(f"{label}: unsafe relative path: {value}")
     return path
 
@@ -91,12 +118,18 @@ def read_patch_series(series_path: Path, patch_dir: Path,
         expected_hash = entry.get("sha256")
         if not isinstance(project, str) or not project:
             raise ValidationError(f"{label}: missing project")
+        safe_relative_path(project, label)
         if project in projects:
             raise ValidationError(f"{label}: duplicate project: {project}")
         projects.add(project)
         if not isinstance(revision, str) or not SHA1_RE.fullmatch(revision):
             raise ValidationError(f"{label}: revision must be a 40-character commit SHA")
-        if not isinstance(patch_name, str) or Path(patch_name).name != patch_name:
+        if (
+            not isinstance(patch_name, str)
+            or not patch_name
+            or PurePosixPath(patch_name).name != patch_name
+            or "\\\\" in patch_name
+        ):
             raise ValidationError(f"{label}: patch must be a plain filename")
         if patch_name in patch_names:
             raise ValidationError(f"{label}: duplicate patch filename: {patch_name}")
@@ -152,13 +185,17 @@ def main() -> int:
     try:
         if args.manifest:
             count = read_manifest(args.manifest, args.expected_projects)
-            print(f"PASS manifest: {count} projects with unique paths and pinned revisions")
+            print(f"PASS manifest: {count} projects with unique checkout paths and pinned revisions")
         elif args.expected_projects is not None:
             raise ValidationError("--expected-projects requires --manifest")
 
         if args.overlay:
             count = read_manifest(args.overlay, None)
-            print(f"PASS overlay: {count} projects with pinned revisions")
+            if args.manifest:
+                validate_overlay_subset(args.manifest, args.overlay)
+                print(f"PASS overlay: {count} projects match the full manifest by path, name and SHA")
+            else:
+                print(f"PASS overlay: {count} projects with pinned revisions")
         if args.series or args.patch_dir or args.expected_patches is not None:
             if not args.series or not args.patch_dir:
                 raise ValidationError("--series and --patch-dir must be supplied together")

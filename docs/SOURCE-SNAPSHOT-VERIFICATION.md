@@ -84,6 +84,8 @@ A separate redirect-aware workflow checks the nine Phone (2) overlay revisions a
 
 The static patch review is recorded in [PATCH-REVIEW.md](PATCH-REVIEW.md). It identifies the Settings backup-label substitution and LineageParts touch-progress hook as behavior risks that require full build/UI validation. It also clarifies that the seven SELinux entries are in a versioned compatibility-ignore file, not runtime `allow` rules.
 
+The vendor tree's six explicit Git LFS pointer files were validated, and the Git LFS batch endpoint returned download actions for all six objects. Their declared payload total is 436,562,944 bytes; no payload was downloaded. See [VENDOR-LFS-AUDIT.md](VENDOR-LFS-AUDIT.md) and [the successful workflow](https://github.com/Wenodh/NothingOs5forPhone2/actions/runs/49150831585). This does not establish payload checksum integrity or permission to redistribute proprietary binaries.
+
 ## What successful validation does not prove
 
 A successful metadata workflow does not establish:

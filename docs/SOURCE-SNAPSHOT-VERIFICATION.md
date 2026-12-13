@@ -14,7 +14,7 @@ The pinned files are:
 - [Patch series](https://github.com/Szmazwidi/android_device_nothing_Pong/blob/3e84d58862728242c8802d785df6c21eec414ed8/manifests/patches/series.json)
 - [Snapshot notes](https://github.com/Szmazwidi/android_device_nothing_Pong/blob/3e84d58862728242c8802d785df6c21eec414ed8/manifests/README.md)
 
-The upstream snapshot describes 1,245 pinned project revisions, a nine-project Phone (2) overlay and 13 patch files. The overlay revisions should be an exact subset of the full manifest by checkout path, repository name and commit SHA.
+The upstream snapshot describes 1,245 pinned project revisions, a nine-project Phone (2) overlay and 13 patch files. The overlay revisions are an exact subset of the full manifest by checkout path, repository name and commit SHA. All 13 patch target paths and revisions are also checked against the full manifest.
 
 ## Automated verification
 
@@ -77,6 +77,12 @@ Static inspection is not equivalent to applying and testing the changes. The pat
 - vendor availability declarations for XMP Toolkit, Google Highway and Skia.
 
 The upstream `apply-snapshot.py` helper first checks all project HEADs, patch checksums and each file's before/after hash state. For pending patches it runs `git apply --check` before applying any patch, then checks resulting file hashes. This is a useful preflight design, but it does not prove semantic correctness or security. Do not execute it until the complete source tree has been independently synced and the patch contents reviewed; a future read-only `--check` must run in a disposable checkout.
+
+## Git commit object spot-check
+
+A separate redirect-aware workflow checks the nine Phone (2) overlay revisions and all GitHub-hosted patch target revisions through the GitHub commit API. The latest completed run checked 18 exact GitHub commit SHAs, including the redirected Dolby repository. The workflow also checks the three AOSP-hosted patch target commits through Gitiles; check its latest run for the result. This is a targeted check, not a verification of all 1,245 project objects.
+
+The static patch review is recorded in [PATCH-REVIEW.md](PATCH-REVIEW.md). It identifies the Settings backup-label substitution and LineageParts touch-progress hook as behavior risks that require full build/UI validation. It also clarifies that the seven SELinux entries are in a versioned compatibility-ignore file, not runtime `allow` rules.
 
 ## What successful validation does not prove
 

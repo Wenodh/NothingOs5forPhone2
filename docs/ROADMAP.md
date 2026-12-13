@@ -6,22 +6,25 @@
 - [x] Add lightweight CI validation.
 - [ ] Confirm Actions workflow passes.
 
-## Milestone 1 — Upstream audit
-- [ ] Identify the canonical Nothing OS 5.0 community port for `pong`.
-- [ ] Verify maintainer identity and canonical source repositories.
+## Milestone 1 — Upstream audit (in progress)
+- [x] Identify a publicly reported Nothing OS 5.0 community port for `pong`: NothingExtended R1.0 / R1.0.1.
+- [x] Record reported system and vendor bases plus known compatibility caveats.
+- [ ] Confirm the canonical developer download and support channels directly.
+- [ ] Obtain and verify the maintainer's source repositories, if available.
 - [ ] Determine whether complete buildable source is available.
-- [ ] Record license and redistribution permissions.
-- [ ] Verify firmware/vendor prerequisites, installation guide and known bugs.
-- [ ] Decide whether to use source-based fork, patch set, or binary reference only.
+- [ ] Verify license and redistribution permissions for source, patches and binaries.
+- [ ] Verify exact R1.0.1 changelog, installation guide, firmware prerequisites and rollback path.
+- [ ] Collect independent Phone (2) user reports, especially India UPI/banking, NFC payments, VoLTE, Wi-Fi Calling, camera, Glyph, proximity and battery.
+- [ ] Decide whether to use a source-based fork, maintain a patch set, or treat the upstream ROM as a binary reference only.
 
 ## Milestone 2 — Reproducible source baseline
 - [ ] Pin manifest and all source revisions.
 - [ ] Audit device tree, kernel, vendor configuration and proprietary dependencies.
 - [ ] Document blob extraction and build environment.
-- [ ] Reproduce upstream build only if adequate free compute is verified.
+- [ ] Reproduce upstream build only if adequate free compute and legal source access are verified.
 
 ## Milestone 3 — Project changes
-- [ ] Create subsystem-specific patches.
+- [ ] Create subsystem-specific patches only after the baseline is reproducible.
 - [ ] Validate each change independently.
 - [ ] Maintain upstream attribution and third-party notices.
 - [ ] Avoid redistributing proprietary components without permission.
@@ -29,6 +32,7 @@
 ## Milestone 4 — Device validation
 - [ ] Boot and setup tests on physical Phone (2).
 - [ ] Complete hardware and telephony checklist.
+- [ ] Test India-specific UPI and banking applications without promising Play Integrity compatibility.
 - [ ] Battery, thermal, stability and recovery tests.
 - [ ] Document unsupported features and known issues.
 

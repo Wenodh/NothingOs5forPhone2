@@ -27,6 +27,7 @@
 - [x] Perform initial static-content review of all 13 patch files and the snapshot helper; no obvious embedded shell execution, network fetch or credential material found in the patch files.
 - [x] Review the seven SELinux entries against AOSP compatibility semantics; keep final type-mapping/compatibility test as a build gate.
 - [x] Statically review the Settings resource change and Dolby patch; record the backup-label wording regression and line-ending-only Dolby churn.
+- [x] Apply all 13 patches in disposable changed-file snapshots and verify all 101 before/after SHA-256 states; no full Android source checkout was modified.
 - [ ] Verify all 1,245 pinned Git objects and required Git LFS payloads; current automated spot-check covers nine device projects and 13 patch targets.
 - [x] Verify 18 exact GitHub commit objects across device and patch targets, following permanent redirects (including Dolby).
 - [x] Verify all three AOSP Gitiles patch-target commits; 21 unique device/patch-target commit objects now resolve exactly.

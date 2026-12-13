@@ -22,6 +22,58 @@ class ValidationError(ValueError):
     pass
 
 
+
+def validate_manifest_metadata(path: Path) -> None:
+    """Validate repo remotes and repo-tool file/link directives without executing them."""
+    try:
+        root = ET.parse(path).getroot()
+    except (ET.ParseError, OSError) as exc:
+        raise ValidationError(f"Cannot parse manifest metadata {path}: {exc}") from exc
+
+    remotes: dict[str, str] = {}
+    for remote in root.findall("remote"):
+        name, fetch = remote.get("name"), remote.get("fetch")
+        if not name or not fetch or name in remotes:
+            raise ValidationError(f"{path}: remote needs a unique name and fetch URL")
+        if not fetch.startswith("https://"):
+            raise ValidationError(f"{path}: remote {name} must use HTTPS: {fetch}")
+        remotes[name] = fetch
+
+    default = root.find("default")
+    default_remote = default.get("remote") if default is not None else None
+    if default_remote and default_remote not in remotes:
+        raise ValidationError(f"{path}: default references unknown remote: {default_remote}")
+
+    for unsupported in ("include", "extend-project"):
+        if root.findall(unsupported):
+            raise ValidationError(
+                f"{path}: {unsupported} is not supported by the resolved-snapshot validator"
+            )
+
+    destinations: set[str] = set()
+    for index, project in enumerate(root.findall("project"), start=1):
+        name = project.get("name") or f"project #{index}"
+        remote_name = project.get("remote") or default_remote
+        if remote_name and remote_name not in remotes:
+            raise ValidationError(f"{path}: {name} references unknown remote: {remote_name}")
+        for directive in list(project):
+            if directive.tag not in ("linkfile", "copyfile"):
+                continue
+            label = f"{path}: {name} {directive.tag}"
+            safe_relative_path(directive.get("src"), f"{label} src")
+            destination = safe_relative_path(directive.get("dest"), f"{label} dest")
+            if str(destination) in destinations:
+                raise ValidationError(f"{label}: duplicate destination: {destination}")
+            destinations.add(str(destination))
+
+    for index, removal in enumerate(root.findall("remove-project"), start=1):
+        label = f"{path}: remove-project #{index}"
+        if removal.get("path"):
+            safe_relative_path(removal.get("path"), f"{label} path")
+        elif not removal.get("name"):
+            raise ValidationError(f"{label}: expected path or name")
+
+
 def read_project_records(path: Path) -> dict[str, tuple[str, str]]:
     """Return checkout path -> (repository name, pinned revision)."""
     try:
@@ -30,6 +82,7 @@ def read_project_records(path: Path) -> dict[str, tuple[str, str]]:
         raise ValidationError(f"Cannot parse manifest {path}: {exc}") from exc
     if root.tag != "manifest":
         raise ValidationError(f"{path}: root element must be <manifest>")
+    validate_manifest_metadata(path)
 
     records: dict[str, tuple[str, str]] = {}
     for index, project in enumerate(root.findall("project"), start=1):

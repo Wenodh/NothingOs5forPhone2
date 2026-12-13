@@ -29,7 +29,8 @@
 - [ ] Verify all 1,245 pinned Git objects and required Git LFS payloads; current automated spot-check covers nine device projects and 13 patch targets.
 - [x] Verify 18 exact GitHub commit objects across device and patch targets, following permanent redirects (including Dolby).
 - [x] Verify all three AOSP Gitiles patch-target commits; 21 unique device/patch-target commit objects now resolve exactly.
-- [ ] Inspect vendor Git LFS pointer metadata and verify LFS payload availability without downloading/redistributing proprietary binaries; audit provenance and terms.
+- [x] Inspect all six vendor Git LFS pointers and confirm the LFS batch API advertises download actions; 436,562,944 payload bytes were not downloaded.
+- [ ] Audit proprietary ArcSoft/Morpho blob provenance and usage/redistribution terms; LFS availability is not a license grant.
 - [ ] Verify exact stock firmware requirements and safe rollback path.
 - [ ] Verify whether the NothingExtended install package and OTA are currently downloadable, and obtain hashes/signatures.
 - [ ] Obtain maintainer confirmation of NothingExtended canonical source repositories, manifest and build instructions.

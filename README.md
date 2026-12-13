@@ -40,7 +40,7 @@ The source set includes a Phone (2) device tree, vendor tree, kernel, kernel mod
 
 This would be a LineageOS-based Android 17 community ROM—not Nothing OS 5.0. It may provide the device foundation for further work, but the Nothing OS 5.0 system layer and NothingExtended source have not been established. The source setup scripts and patch bundle require review before execution.
 
-See [the Android 17 source audit](docs/ANDROID-17-SOURCE-AUDIT.md), [source snapshot verification](docs/SOURCE-SNAPSHOT-VERIFICATION.md), [static patch review](docs/PATCH-REVIEW.md) and [vendor Git LFS audit](docs/VENDOR-LFS-AUDIT.md).
+See [the Android 17 source audit](docs/ANDROID-17-SOURCE-AUDIT.md), [source snapshot verification](docs/SOURCE-SNAPSHOT-VERIFICATION.md), [static patch review](docs/PATCH-REVIEW.md), [resolved manifest structure audit](docs/MANIFEST-STRUCTURE-AUDIT.md) and [vendor Git LFS audit](docs/VENDOR-LFS-AUDIT.md).
 
 ## Source verification tooling
 

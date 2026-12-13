@@ -95,6 +95,38 @@ def project_records(path: Path) -> tuple[dict[str, ET.Element], dict[str, str], 
     return by_path, remotes, default_remote
 
 
+
+def gitiles_repo_for_project(project: ET.Element, remotes: dict[str, str],
+                             default_remote: str | None) -> str | None:
+    name = project.get("name", "")
+    remote_name = project.get("remote") or default_remote
+    fetch = remotes.get(remote_name or "", "")
+    parsed = urlparse(fetch)
+    if parsed.hostname != "android.googlesource.com":
+        return None
+    repo_path = "/".join(part for part in (parsed.path.strip("/"), name.strip("/")) if part)
+    if not repo_path or ".." in repo_path.split("/"):
+        raise ValidationError(f"Cannot safely map Gitiles project name: {name}")
+    return repo_path
+
+
+def verify_gitiles_commit(repo: str, revision: str) -> None:
+    url = f"https://android.googlesource.com/{repo}/+log/{revision}?format=JSON&n=1"
+    try:
+        payload = fetch_bytes(url, 2 * 1024 * 1024).decode("utf-8")
+        if payload.startswith(")]}'"):
+            payload = payload.split("\n", 1)[1]
+        data = json.loads(payload)
+    except (ValidationError, UnicodeDecodeError, json.JSONDecodeError, IndexError) as exc:
+        raise ValidationError(f"Gitiles cannot resolve {repo}@{revision}: {exc}") from exc
+    commits = data.get("log", []) if isinstance(data, dict) else []
+    if not commits or commits[0].get("commit") != revision:
+        actual = commits[0].get("commit") if commits else None
+        raise ValidationError(
+            f"Gitiles commit mismatch for {repo}: requested {revision}, returned {actual!r}"
+        )
+
+
 def verify_commit(repo: str, revision: str) -> str:
     owner, name = repo.split("/", 1)
     url = (
@@ -151,13 +183,18 @@ def main() -> int:
             overlay_projects, overlay_remotes, overlay_default = project_records(overlay_path)
 
             targets: dict[tuple[str, str], set[str]] = {}
-            non_github: set[str] = set()
+            gitiles_targets: dict[tuple[str, str], set[str]] = {}
+            other_targets: set[str] = set()
 
             for checkout, project in overlay_projects.items():
                 repo = github_repo_for_project(project, overlay_remotes, overlay_default)
                 revision = project.get("revision", "")
                 if not repo:
-                    non_github.add(f"overlay:{checkout}")
+                    gitiles_repo = gitiles_repo_for_project(project, overlay_remotes, overlay_default)
+                    if gitiles_repo:
+                        gitiles_targets.setdefault((gitiles_repo, revision), set()).add(f"device:{checkout}")
+                    else:
+                        other_targets.add(f"overlay:{checkout}")
                     continue
                 targets.setdefault((repo, revision), set()).add(f"device:{checkout}")
 
@@ -172,7 +209,11 @@ def main() -> int:
                     raise ValidationError(f"Patch target revision mismatch: {checkout}")
                 repo = github_repo_for_project(project, full_remotes, full_default)
                 if not repo:
-                    non_github.add(f"patch:{checkout}")
+                    gitiles_repo = gitiles_repo_for_project(project, full_remotes, full_default)
+                    if gitiles_repo:
+                        gitiles_targets.setdefault((gitiles_repo, revision), set()).add(f"patch:{checkout}")
+                    else:
+                        other_targets.add(f"patch:{checkout}")
                     continue
                 targets.setdefault((repo, revision), set()).add(f"patch:{checkout}")
 
@@ -185,8 +226,11 @@ def main() -> int:
                 final_url = verify_commit(repo, revision)
                 print(f"PASS {repo}@{revision} ({', '.join(sorted(labels))})")
             print(f"PASS GitHub commit objects: {len(targets)} exact SHA matches; redirects followed")
-            print(f"INFO non-GitHub targets deferred: {len(non_github)} "
-                  "(AOSP googlesource commits are outside this GitHub API check)")
+            for (repo, revision), labels in sorted(gitiles_targets.items()):
+                verify_gitiles_commit(repo, revision)
+                print(f"PASS android.googlesource.com/{repo}@{revision} ({', '.join(sorted(labels))})")
+            print(f"PASS Gitiles commit objects: {len(gitiles_targets)} exact SHA matches")
+            print(f"INFO unsupported remote targets deferred: {len(other_targets)}")
             print("LIMITATION: commit API availability does not prove full clone/LFS availability, "
                   "license rights, patch applicability, build success or device compatibility.")
     except (ValidationError, OSError, json.JSONDecodeError, KeyError, TypeError) as exc:

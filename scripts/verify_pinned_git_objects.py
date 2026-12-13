@@ -14,7 +14,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlparse
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from validate_source_snapshot import (
@@ -161,7 +161,6 @@ def main() -> int:
             overlay_path.write_bytes(fetch_bytes(f"{RAW_ROOT}/pong-a17-known-good.xml"))
             series_path.write_bytes(fetch_bytes(f"{RAW_ROOT}/patches/series.json"))
 
-            full_records = read_project_records(full_path)
             validate_patch_series_manifest(series_path, full_path)
             full_projects, full_remotes, full_default = project_records(full_path)
             overlay_projects, overlay_remotes, overlay_default = project_records(overlay_path)
